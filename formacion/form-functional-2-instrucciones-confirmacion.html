@@ -1400,7 +1400,7 @@ html, body { height: 100%; overflow: hidden; }
     <div class="sg3">
       <div class="scard"><h3>¿Quién?</h3><p>Quién envía y/o recibe la confirmación (indicadores <strong>Sender / Receiver</strong>).</p></div>
       <div class="scard" style="border-top-color:var(--bbva-aqua);"><h3>¿Qué?</h3><p>Qué productos financieros cubre (un tipo específico o <strong>ALL</strong>).</p></div>
-      <div class="scard" style="border-top-color:var(--bbva-lime);"><h3>¿Cuáles branches?</h3><p>Qué sucursales BBVA aplican (exactamente <strong>1 branch activa</strong>).</p></div>
+      <div class="scard" style="border-top-color:var(--bbva-lime);"><h3>¿Qué branches?</h3><p>Qué sucursales BBVA aplican (exactamente <strong>1 branch activa</strong>).</p></div>
       <div class="scard" style="border-top-color:var(--bbva-purple);"><h3>¿Cómo?</h3><p>Por qué medio se envía: <strong>SWIFT, EMAIL, FAX</strong>, plataformas electrónicas…</p></div>
       <div class="scard" style="border-top-color:var(--bbva-canary);"><h3>¿Cuándo?</h3><p>Período de vigencia (<strong>Date From / Date To</strong>). Por defecto, sin caducidad.</p></div>
       <div class="scard" style="border-top-color:var(--bbva-mandarin);"><h3>¿A quién?</h3><p>El <strong>contacto</strong> responsable destinatario de la confirmación/notificación.</p></div>
@@ -1425,7 +1425,7 @@ html, body { height: 100%; overflow: hidden; }
     <p class="sub2" style="margin-top:var(--bbva-space-1);max-width:84ch;">El campo <code>CONFIRM_INSTRUC_DESC</code> discrimina dos tipos de instrucción con propósitos distintos.</p>
     <div class="sg2" style="margin-top:var(--bbva-space-3);">
       <div class="scard scard--l"><h3>CONFIRMATION</h3><p>Confirmación de ejecución de operaciones (<strong>trade confirm</strong>). Es el tipo principal.</p><ul class="slist"><li>• Confirma que la operación se ha realizado</li><li>• Requiere <strong>matching / respuesta</strong> de la contraparte</li><li>• Campo <code>TRADE_TYP</code> vacío</li><li>• Canal típico: SWIFT (MT300/320/360), EMAIL</li></ul></div>
-      <div class="scard scard--l" style="border-left-color:var(--bbva-canary);"><h3>NOTIFICATION</h3><p>Notificación informativa — <strong>no requiere matching ni respuesta</strong>.</p><ul class="slist"><li>• Incluye sub-tipo en <code>TRADE_TYP</code></li><li>• 3 eventos: <strong>fixing</strong>, <strong>pago/liquidación</strong>, <strong>vencimiento</strong></li><li>• Una contrapartida puede tener de 0 a 3 tipos</li></ul></div>
+      <div class="scard scard--l" style="border-left-color:var(--bbva-canary);"><h3>NOTIFICATION</h3><p>Notificación informativa — <strong>no requiere matching ni respuesta</strong>.</p><ul class="slist"><li>• Incluye sub-tipo en <code>TRADE_TYP</code></li><li>• 3 ejemplos de eventos: <strong>fixing</strong>, <strong>pago/liquidación</strong>, <strong>vencimiento</strong></li><li>• Una contrapartida puede tener de 0 a X tipos</li></ul></div>
     </div>
     <div class="snote" style="margin-top:var(--bbva-space-2);"><strong>En una migración:</strong> no se paraliza el GoLive si falta una SCI, pero es <strong>muy importante</strong> dar de alta y publicar todas las de la operativa que migra <em>antes del GoLive</em> para que el flujo productivo continúe.</div>
   </main>
@@ -1685,7 +1685,6 @@ SCIS-003 (ACTIVE)</div><p style="margin-top:6px;">Permite saber qué SCIS estaba
     <p class="sub2" style="margin-top:var(--bbva-space-1);max-width:84ch;">Cuando una SCIS cambia, se notifica a los sistemas que la consumen para que actualicen sus datos.</p>
     <div class="sg2" style="margin-top:var(--bbva-space-2);align-items:start;">
       <div class="scard"><h3>Eventos de difusión</h3><table class="stable" style="font-size:11px;margin-top:6px;"><thead><tr><th>Evento</th><th>Trigger</th></tr></thead><tbody><tr><td>SCIS_CREATED</td><td>Alta nueva SCIS</td></tr><tr><td>SCIS_MODIFIED</td><td>Cambio en campos clave</td></tr><tr><td>SCIS_SUSPENDED</td><td>Inhibit = Y</td></tr><tr><td>SCIS_ACTIVATED</td><td>Estado → ACTIVE</td></tr><tr><td>SCIS_CANCELLED</td><td>Baja / Date To alcanzado</td></tr></tbody></table></div>
-      <div class="scard" style="border-top-color:var(--bbva-serene-blue);"><h3>Consumidores principales</h3><table class="stable" style="font-size:11px;margin-top:6px;"><thead><tr><th>Sistema</th><th>Uso</th></tr></thead><tbody><tr><td><strong>Calypso</strong></td><td>Matching de confirmaciones</td></tr><tr><td><strong>SWIFT</strong></td><td>Envío automático MT300/MT320</td></tr><tr><td><strong>Mentor / Sentry</strong></td><td>Sistemas de confirmación</td></tr><tr><td><strong>DTCC CTM</strong></td><td>Matching renta variable y bonos</td></tr></tbody></table></div>
     </div>
     <div class="snote" style="margin-top:var(--bbva-space-2);"><strong>Mecanismo:</strong> publicación asíncrona vía cola MQ (<code>SCIS_CHANGE_EVENT</code>). Calypso responde con ACK. SLA &lt;5 min (Calypso), &lt;30 min (SWIFT). Hasta 3 reintentos antes de alerta <code>SCIS_DIFF_FAILED</code>.</div>
   </main>
