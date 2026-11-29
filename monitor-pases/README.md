@@ -188,6 +188,7 @@ node prueba-motor.js && node prueba-extension.js   # el motor como lo arranca el
   - `sincro.py`: sincronización, releases y DPs.
   - `descriptor.py`: package descriptor (qué instala cada DP).
   - `gsp.py`: comparador de .gsp sin ruido.
+- **Logo** (chip con RDR): `build/logo.js` genera desde un único dibujo `web/logo.svg` (cabecera y favicon), `vscode/media/icono.svg` (barra de VS Code), `vscode/media/icono.png` (plugin) y `build/icono.ico` (`.exe`). Las letras son trazos, no texto: `NODE_PATH=$(npm root -g) node build/logo.js` (necesita Playwright).
   - `publicar.py`: `pases-datos`.
   - `navegar.py`: repositorios como en GitHub.
   - `diffs.py`: commits y diferencias.

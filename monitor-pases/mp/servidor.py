@@ -36,6 +36,7 @@ mimetypes.add_type("text/javascript", ".mjs")
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("font/woff2", ".woff2")
 mimetypes.add_type("text/markdown", ".md")
+mimetypes.add_type("image/svg+xml", ".svg")
 
 
 def _git(*args):
