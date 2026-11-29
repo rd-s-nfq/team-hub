@@ -811,7 +811,8 @@ class Monitor:
         return out
 
     def paquete(self, info):
-        """El número del paquete del DP según su build.properties, y cómo está en producción."""
+        """El número del paquete de GoldenSource (build.properties, solo en objetosgs) del commit del DP y el de
+        producción. No es el número del DP (ese es común a todos los repositorios)."""
         b = (info.get("descriptor") or {}).get("build")
         if not b:
             return None
@@ -820,12 +821,10 @@ class Monitor:
         antes = (self._entradas_descriptor(b.get("propsAntes")) or {}).get("props") if b.get("propsAntes") else None
         clave = DESC.clave_paquete(props, cfgd.get("clavePaquete") or "")
         valor = props.get(clave, "") if clave else ""
-        num_dp = re.findall(r"\d+", info.get("cod") or "")
         return {"ruta": b["ruta"], "clave": clave, "valor": valor, "claves": sorted(props)[:60],
                 "antes": (antes or {}).get(clave, "") if antes is not None and clave else (valor if b.get("blobAntes") == b.get("blob") else ""),
                 "cambia": bool(b.get("blobAntes")) and b.get("blobAntes") != b.get("blob"), "nuevo": b.get("blobAntes") == "",
-                "comparado": "blobAntes" in b,
-                "coincideDP": bool(valor and num_dp and num_dp[-1] in re.findall(r"\d+", valor))}
+                "comparado": "blobAntes" in b}
 
     def _buscar_descriptor(self, cli, repo, sha, frente_sha=""):
         """El package descriptor del commit del DP: un XML de la raíz. Se guardan sus entradas (en la
@@ -953,7 +952,7 @@ class Monitor:
         pq = self.paquete(i) or {}
         return dict(out, formato="monitor-pases/diagnostico-descriptor-2", hay=bool(d.get("ruta")),
                     buildProperties={"hay": bool(pq), "claves": pq.get("claves") or [], "clavePaquete": pq.get("clave") or "",
-                                     "cambia": pq.get("cambia"), "coincideDP": pq.get("coincideDP")},
+                                     "cambia": pq.get("cambia")},
                     extensionDescriptor=(d.get("ruta") or "").rsplit(".", 1)[-1].lower() if d.get("ruta") else "",
                     error=e.get("error") or "", aplica=bool(d.get("aplica")), extensionesDP=dict(ext.most_common(20)),
                     extensionesFuera=dict(sin.most_common(20)), etiquetasAjustes=len(_lista(cfgd.get("etiquetas"))),
@@ -983,7 +982,7 @@ class Monitor:
             i["descriptor"] = {"ruta": de.get("ruta") or "", "aplica": bool(de.get("aplica")), "fuera": de.get("fuera") or 0,
                                "error": de.get("error") or ""}
             i["nFuera"] = len([f for f in i.get("ficheros") or [] if f.get("fueraDescriptor") and not f.get("esBuild")])
-            i["paquete"] = {"valor": pq["valor"], "cambia": pq["cambia"], "comparado": pq["comparado"], "coincideDP": pq["coincideDP"]} if pq and pq["clave"] else None
+            i["paquete"] = {"valor": pq["valor"], "cambia": pq["cambia"], "comparado": pq["comparado"]} if pq and pq["clave"] else None
             i.pop("ficheros", None)
             i.pop("commits", None)
             out.append(i)
