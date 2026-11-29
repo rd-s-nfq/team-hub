@@ -97,15 +97,15 @@ export function ConectarJira({ estado, jira, recargar, aviso, compacto, paso, et
       ${entrando ? html`<div class="entrando-jira" role="status"><${Icono} n="actualizar" cls="gira" />
           <span><b>Se ha abierto Jira en ${nav || "el navegador"}.</b> Entra como siempre (usuario de BBVA). Cuando estés dentro, la ventana se cierra sola y esto se conecta.</span></div>` : ""}
       <div class="acc-jira">
-        ${!entrando ? html`<button class="btn btn-pri" type="button" onClick=${() => abrir(false)}><${Icono} n="externo" /> Iniciar sesión en Jira${nav ? " (" + nav + ")" : ""}</button>` : ""}
-        <button class="btn" type="button" onClick=${copiar} title=${jira?.entrar || url}><${Icono} n=${copiado ? "ok" : "copiar"} /> ${copiado ? "Enlace copiado" : "Copiar enlace"}</button>
-        <button class="btn" type="button" onClick=${() => abrir(true)} title="Cierra la ventana de Jira de la app, si hay una, y abre otra"><${Icono} n="actualizar" /> Abrir un navegador nuevo</button>
+        ${!entrando ? html`<button class=${"btn" + (compacto ? "" : " btn-pri")} type="button" onClick=${() => abrir(false)}><${Icono} n="externo" /> Iniciar sesión en Jira${nav ? " (" + nav + ")" : ""}</button>` : ""}
+        <button class="btn btn-t" type="button" onClick=${copiar} title=${jira?.entrar || url}><${Icono} n=${copiado ? "ok" : "copiar"} /> ${copiado ? "Enlace copiado" : "Copiar enlace"}</button>
+        <button class="btn btn-t" type="button" onClick=${() => abrir(true)} title="Cierra la ventana de Jira de la app, si hay una, y abre otra"><${Icono} n="actualizar" /> Navegador nuevo</button>
       </div>
-      <span class="tenue nota-jira">${nav ? `Se abre en ${nav}, el último con el que entraste` : "Se abre en Chrome (o en Edge si no tienes Chrome)"}, con un perfil propio de la app: entras con tu usuario de BBVA y la app recoge la sesión.
-        La sesión solo se puede recoger de esa ventana: el enlace copiado sirve para pegarlo en ella si se queda en blanco o en otra página.</span>
+      <span class="tenue nota-jira">${nav ? `Se abre en ${nav}, el último con el que entraste` : "Se abre en Chrome (o en Edge si no tienes Chrome)"}: entras con tu usuario de BBVA y la app recoge la sesión.
+        ${compacto ? "" : "La sesión solo se puede recoger de esa ventana: el enlace copiado sirve para pegarlo en ella si se queda en blanco o en otra página."}</span>
       ${ses.aviso && !entrando ? html`<span class="error-sesion" role="alert">${ses.aviso}</span>` : ""}
       ${error && html`<span class="error-sesion" role="alert">${error}</span>`}
-      <span class="tenue" style="font-size:12px">Nada de Jira sale de la VDI.</span>
+      ${compacto ? "" : html`<span class="tenue" style="font-size:12px">Nada de Jira sale de la VDI.</span>`}
     </div>
   </div>`;
 }

@@ -93,7 +93,12 @@ a { color: var(--brand); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-pri { background: var(--electric); border-color: var(--electric); color: var(--sand); }
 .btn-pri:hover:not(:disabled) { background: #0a1fa8; border-color: #0a1fa8; }
-:root[data-theme="dark"] .btn-pri, :root:not([data-theme="light"]) .btn-pri { }
+:root[data-theme="dark"] .btn-pri { background: var(--serene); border-color: var(--serene); color: var(--electric); }
+:root[data-theme="dark"] .btn-pri:hover:not(:disabled) { background: color-mix(in srgb, var(--serene) 82%, var(--sand)); border-color: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .btn-pri { background: var(--serene); border-color: var(--serene); color: var(--electric); }
+  :root:not([data-theme="light"]) .btn-pri:hover:not(:disabled) { background: color-mix(in srgb, var(--serene) 82%, var(--sand)); border-color: transparent; }
+}
 .btn-t { border-color: transparent; background: none; padding: 0 8px; }
 .btn-t:hover:not(:disabled) { background: var(--hover); border-color: transparent; }
 .btn-s { height: 28px; padding: 0 10px; font-size: 12px; }
@@ -608,7 +613,7 @@ pre.json { margin: 0; background: var(--surface-2); border-radius: var(--r); pad
 .subir-cop { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .subir-cop .campo { flex: 1; min-width: 280px; }
 .pestanas button { padding: 0 12px; }
-@media (max-width: 1380px) { .pestanas button { padding: 0 9px; } .cab { gap: 16px; } .chip-sesion { max-width: 140px; } }
+@media (max-width: 1380px) { .pestanas button { padding: 0 9px; } .cab { gap: 16px; } .chip-sesion { max-width: 150px; } }
 
 /* Botón de tema: como en la web del hub (círculo de contraste que gira 180° en oscuro). */
 .btn-tema { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 999px; padding: 0;
@@ -736,7 +741,7 @@ kbd { font: 700 11px/1 var(--f-body); padding: 2px 5px; border-radius: 4px; bord
 }
 
 /* Cabecera en pantallas medianas: primero se compacta, después las pestañas pasan a una segunda fila. */
-@media (max-width: 1500px) { .sincro-etq { display: none; } .chip-sesion { max-width: 120px; } .cab { gap: 16px; } .pestanas button { padding: 0 10px; } }
+@media (max-width: 1500px) { .sincro-etq { display: none; } .chip-sesion { max-width: 170px; } .cab { gap: 16px; } .pestanas button { padding: 0 10px; } }
 @media (max-width: 1380px) { .pestanas button { padding: 0 8px; } .cab-der { gap: 6px; } }
 @media (max-width: 1300px) and (min-width: 761px) {
   .cab { flex-wrap: wrap; height: auto; gap: 4px 12px; padding: 8px 16px 0; }
@@ -1033,3 +1038,9 @@ tr.fuera-desc td { color: var(--ink-3); }
 .lista-compr .ruido { margin: 8px 0 0; max-width: 720px; }
 .lista-fuera { list-style: none; padding-left: 0 !important; display: grid; gap: 4px; }
 .lista-fuera li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+/* Compartido con la web (pases-datos): discreto, no invita a pulsar */
+.pub-dp { display: inline-flex; width: 18px; justify-content: center; color: var(--ink-3); }
+.pub-dp .icono { width: 15px; height: 15px; }
+.pub-dp-txt { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; }
+.pub-dp-txt .icono { width: 14px; height: 14px; }

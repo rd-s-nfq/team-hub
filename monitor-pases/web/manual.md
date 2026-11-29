@@ -23,7 +23,7 @@ El RDR Coding es una app para la **VDI de BBVA**. Junta en un solo sitio lo que 
 Al abrirla comprueba si ya tienes las sesiones y, si están, entra sola. Si falta alguna, pulsa **Conectar todo**: abre una tras otra las ventanas de inicio de sesión que falten y solo tienes que entrar como siempre en cada una.
 1. **GitHub BBVA** (obligatoria): repositorios, commits, Actions y DPs. Se abre la ventana de GitHub; si ya tienes sesión en Git, entra sola.
 2. **Jira** (obligatoria): proyectos, historias, SDATOOL y releases. Se abre Jira en Chrome (o Edge) y entras con tu usuario de BBVA (ver *Jira*).
-3. **GitHub NFQ** (opcional): para publicar los DPs, los pases y compartir qué proyectos son de NFQ en `rdr-nfq/pases-datos`. Si entras sin ella, la app lo recuerda y no vuelve a esperarla.
+La de **GitHub NFQ** no se pide al entrar: solo sirve para compartir con la web del equipo los DPs, los pases y qué proyectos son de NFQ (en `rdr-nfq/pases-datos`). Si Git ya la tiene, se conecta sola; si no, está en *Ajustes → Sesiones*.
 
 Sin GitHub BBVA y Jira no se puede entrar. Solo se piden la primera vez: GitHub lo guarda Git (almacén de credenciales de Windows) y Jira, el perfil del navegador de la app. Si dentro de la app se pierde la sesión de Jira, arriba sale **Conectar Jira**: un clic y vuelve a entrar.
 
@@ -140,7 +140,7 @@ Los DPs detectados en las Actions, agrupados por **Release**, **Proyecto** o **R
 ### Cada DP
 - Cuándo se generó y en qué commit.
 - Sus **componentes** (nombre, tipo y subida) y cuántos ficheros y líneas cambia.
-- Si ya está en `pases-datos`. Los DPs se publican solos en cada sincronización si tienes la sesión de NFQ; *Publicar N* fuerza la publicación.
+- Una marca discreta (✓) si ya está compartido con la web del equipo. Con la sesión de GitHub NFQ se comparten solos en cada sincronización; *Compartir N con la web* lo fuerza.
 
 Pulsa un DP para ver todos sus componentes (con buscador y filtro por tipo) y sus **modificaciones**: lo que trae frente a producción.
 
@@ -278,7 +278,7 @@ Esa ventana usa un perfil de Chrome propio de la app: tu Chrome de siempre, con 
 Hay tres botones:
 - **Iniciar sesión en Jira**: abre Jira en el **último navegador con el que entraste** (la primera vez, Chrome; Edge si no hay Chrome).
 - **Copiar enlace**: copia la dirección de entrada de Jira. La sesión solo se puede recoger de la ventana que abre la app, así que sirve para pegarla en esa ventana si se ha quedado en blanco o en otra página.
-- **Abrir un navegador nuevo**: cierra la ventana de Jira de la app, si hay una, y abre otra. Úsalo si la ventana se ha quedado colgada o no aparece.
+- **Navegador nuevo**: cierra la ventana de Jira de la app, si hay una, y abre otra. Úsalo si la ventana se ha quedado colgada o no aparece.
 
 *Desconectar* (en *Ajustes → Jira*) borra la sesión guardada en ese perfil.
 
@@ -349,7 +349,7 @@ Si en una terminal te funciona `gh copilot`, escribe `gh copilot` en *Ajustes �
 Casi siempre es el proxy (`HTTPS_PROXY`, `HTTP_PROXY`, `NODE_EXTRA_CA_CERTS`).
 
 ### No se abre la ventana de Jira o no conecta
-Pulsa **Abrir un navegador nuevo**. Si la ventana se abre pero no carga Jira, pulsa **Copiar enlace** y pégalo en ella. Si aun así no conecta, puede que una política de la empresa no deje a la app leer la sesión del navegador: avísanos.
+Pulsa **Navegador nuevo**. Si la ventana se abre pero no carga Jira, pulsa **Copiar enlace** y pégalo en ella. Si aun así no conecta, puede que una política de la empresa no deje a la app leer la sesión del navegador: avísanos.
 
 Si al pulsar otra vez ya hay una ventana de Jira de la app abierta, se usa esa: se trae al frente su pestaña, no se abren más. Si se te queda una ventana colgada, ciérrala y vuelve a pulsar *Iniciar sesión en Jira*.
 

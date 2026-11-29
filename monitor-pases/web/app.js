@@ -17,7 +17,7 @@ import { Ayuda } from "./ayuda.js";
 function EstadoSincro({ s, cuota }) {
   if (!s) return null;
   if (s.enCurso || s.estado === "en curso")
-    return html`<span class="sincro"><${Icono} n="actualizar" cls="gira" /> Sincronizando · <b class="num">${s.repos?.[0] || 0}/${s.repos?.[1] || "…"}</b> repos</span>`;
+    return html`<span class="sincro"><${Icono} n="actualizar" cls="gira" /> <span class="sincro-etq">Sincronizando · </span><b class="num">${s.repos?.[0] || 0}/${s.repos?.[1] || "…"}</b><span class="sincro-etq"> repos</span></span>`;
   if (s.estado === "nunca") return html`<span class="sincro">Sin sincronizar todavía</span>`;
   if (s.estado === "interrumpida") return html`<span class="sincro">La última sincronización no terminó</span>`;
   const titulo = `${s.llamadas ?? 0} llamadas a GitHub (${s.ahorradas ?? 0} sin coste de cuota) en ${s.segundos ?? "?"} s` +
@@ -26,7 +26,7 @@ function EstadoSincro({ s, cuota }) {
   if (s.estado === "pausada") return html`<span class="sincro sincro-pausa" title="GitHub permite un número de consultas por hora. La app sigue sola cuando se renuevan.">
     <${Icono} n="reloj" /> Sigue a las <b>${hora(s.reanuda)}</b></span>`;
   return html`<span class="sincro" title=${titulo}>
-    ${s.estado === "con errores" ? html`<span class="chip chip-mal">${plural(s.errores.length, "repo con error", "repos con error")}</span>` : ""}
+    ${s.estado === "con errores" ? html`<span class="chip chip-mal">${plural(s.errores?.length || 0, "repo con error", "repos con error")}</span>` : ""}
     <span class="sincro-etq">Actualizado </span><b>${hace(s.fin)}</b>
   </span>`;
 }
@@ -51,8 +51,8 @@ function Cabecera({ estado, vista, setVista, onSync, tema, cambiarTema, abrirPal
     <div class="cab-der">
       <button class="btn-ir" onClick=${abrirPaleta} title="Ir a un repositorio, rama, proyecto, DP o commit"><${Icono} n="buscar" /> <span>Ir a…</span> <kbd>Ctrl K</kbd></button>
       <span aria-live="polite"><${EstadoSincro} s=${estado?.sincro} cuota=${estado?.cuota} /></span>
-      <button class="chip-sesion" onClick=${() => setVista("ajustes")} title="Sesiones de GitHub">
-        <${Icono} n="usuario" /> <span>${ses.bbva?.usuario || "sin BBVA"}${ses.nfq?.estado === "iniciada" ? "" : " · sin NFQ"}</span></button>
+      <button class="chip-sesion" onClick=${() => setVista("ajustes")} title=${"Sesiones: GitHub BBVA" + (ses.bbva?.usuario ? " (" + ses.bbva.usuario + ")" : "")}>
+        <${Icono} n="usuario" /> <span>${ses.bbva?.usuario || "sin BBVA"}</span></button>
       ${ses.jira && ses.jira.estado !== "iniciada" && !estado?.demo ? html`<button class="chip-sesion chip-aviso" title="Jira no está conectado: pulsa para entrar"
         onClick=${() => ses.jira.estado === "entrando" || ses.jira.estado === "comprobando" ? null : api("jira/navegador", {})}>
         <${Icono} n=${ses.jira.estado === "sin sesión" ? "candado" : "actualizar"} cls=${ses.jira.estado === "sin sesión" ? "" : "gira"} />
@@ -122,7 +122,7 @@ function InterruptoresRamas({ f, setF }) {
 /* ── Ramas ── */
 function Bienvenida({ setVista, demo }) {
   return html`<div class="vacio">
-    <h2>Conecta el monitor con GitHub BBVA</h2>
+    <h2>Conecta RDR Coding con GitHub BBVA</h2>
     <p>La app lee los repositorios desde esta VDI con tu token y no envía nada fuera salvo el .json del pase, y solo cuando tú lo subes.</p>
     <ol>
       <li>En <b>bbva.ghe.com</b> crea un token personal <b>de solo lectura</b> (Settings → Developer settings → Personal access tokens). Si la organización usa SSO, autorízalo.</li>
@@ -463,7 +463,7 @@ function DialogoExportar({ pase, nfq, onCerrar, aviso, alGuardar }) {
       const g = await api("pase/guardar", { pase });
       if (subir) {
         const s = await api("pase/subir", { fecha: pase.pase });
-        aviso("Pase subido a GitHub NFQ.", "ok", s.fichero);
+        aviso("Pase guardado y compartido con la web.", "ok");
       } else aviso("Guardado en " + g.ruta);
       alGuardar();
       onCerrar();
@@ -473,18 +473,18 @@ function DialogoExportar({ pase, nfq, onCerrar, aviso, alGuardar }) {
   const destino = `${nfq.repo}/${nfq.carpeta ? nfq.carpeta + "/" : ""}pase-${pase.pase}.json`;
   return html`<div class="dialogo-velo" onMouseDown=${(e) => e.target === e.currentTarget && !ocupado && onCerrar()}>
     <div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="exp-t">
-      <div class="dialogo-cab"><h2 id="exp-t" tabindex="-1" ref=${ref}>Esto es lo que sale de la VDI</h2>
+      <div class="dialogo-cab"><h2 id="exp-t" tabindex="-1" ref=${ref}>Revisa el pase antes de guardarlo</h2>
         <button class="btn btn-t btn-s" onClick=${onCerrar} disabled=${!!ocupado} aria-label="Cerrar"><${Icono} n="cerrar" /></button></div>
       <div class="dialogo-cuerpo">
         <p>El fichero solo lleva estos campos: proyectos, componentes (nombre, tipo, subida, DP, responsable, repo, rama y commit) y DPs. Ni código, ni rutas de ficheros, ni mensajes de commit.</p>
         ${vista ? html`<p><b>${plural(vista.proyectos.length, "proyecto", "proyectos")}</b>, <b>${plural(n, "componente", "componentes")}</b>.
-          ${nfq.listo ? html` Se sube a <span class="mono">${destino}</span> (rama ${nfq.rama}).` : " Para subirlo, configura el repositorio de NFQ en Ajustes."}</p>
+          Se guarda en la VDI${nfq.listo ? html`; si lo compartes, también en la web del equipo (<span class="mono">${destino}</span>)` : ""}.</p>
           <pre class="json" tabindex="0" aria-label="Contenido del fichero">${JSON.stringify(vista, null, 1)}</pre>` : !err ? html`<p>Preparando…</p>` : ""}
         ${err && html`<p class="nota" role="alert">${err}</p>`}
       </div>
       <div class="dialogo-pie">
-        <button class="btn" onClick=${() => guardar(false)} disabled=${!vista || !!ocupado}><${Icono} n="guardar" /> ${ocupado === "guardar" ? "Guardando…" : "Guardar en la VDI"}</button>
-        <button class="btn btn-pri" onClick=${() => guardar(true)} disabled=${!vista || !!ocupado || !nfq.listo}><${Icono} n="subir" /> ${ocupado === "subir" ? "Subiendo…" : "Guardar y subir a GitHub NFQ"}</button>
+        ${nfq.listo ? html`<button class="btn" onClick=${() => guardar(true)} disabled=${!vista || !!ocupado} title=${"Se sube a " + destino}><${Icono} n="subir" /> ${ocupado === "subir" ? "Compartiendo…" : "Guardar y compartir con la web"}</button>` : ""}
+        <button class="btn btn-pri" onClick=${() => guardar(false)} disabled=${!vista || !!ocupado}><${Icono} n="guardar" /> ${ocupado === "guardar" ? "Guardando…" : "Guardar"}</button>
       </div>
     </div>
   </div>`;
@@ -551,7 +551,7 @@ function VistaPase({ estado, aviso, preseleccion, limpiarPreseleccion }) {
   };
 
   return html`<div class="contenido">
-    <div class="titulo-vista"><h1>Pase</h1><p>Elige los proyectos; el monitor propone los componentes de sus ramas que aún no están en producción, con el DP de cada rama.</p></div>
+    <div class="titulo-vista"><h1>Pase</h1><p>Elige los proyectos; la app propone los componentes de sus ramas que aún no están en producción, con el DP de cada rama.</p></div>
     <datalist id="dl-tipos">${uniq([...(estado.tipos || []), ...prop.flatMap((p) => p.componentes.map((c) => c.tipo))]).filter(Boolean).map((t) => html`<option value=${t} />`)}</datalist>
     <datalist id="dl-subidas">${uniq([...(estado.subidas || []), ...prop.flatMap((p) => p.componentes.map((c) => c.subida))]).filter(Boolean).map((t) => html`<option value=${t} />`)}</datalist>
     <div class="pase">
@@ -851,8 +851,8 @@ function VistaAjustes({ estado, aviso, recargar, jira, recargarJira }) {
     </section>
 
     <section class="caja" aria-labelledby="aj-nfq">
-      <h2 id="aj-nfq">GitHub NFQ (pases-datos)</h2>
-      <p>Adonde se publican los DPs (dps/…) y los pases (pases/…). Solo DPs, releases, features y componentes: nada de código.</p>
+      <h2 id="aj-nfq">Compartir con la web (GitHub NFQ)</h2>
+      <p>Opcional. Solo sirve para que la web del equipo vea los DPs (dps/…) y los pases (pases/…), en pases-datos: DPs, releases, features y componentes, nada de código.</p>
       <label class="interruptor" style="margin-bottom:12px"><input type="checkbox" checked=${n.publicarDPs !== false} onChange=${(e) => set(["nfq", "publicarDPs"], e.target.checked)} /> Publicar los DPs nuevos automáticamente</label>
       <div class="rejilla">
         <label class="campo"><span>Repositorio</span><input class="inp mono" value=${n.repo} onInput=${(e) => set(["nfq", "repo"], e.target.value)} placeholder="rdr-nfq/pases-datos" /></label>

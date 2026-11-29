@@ -122,11 +122,10 @@ function ChipFeature({ f, alias }) {
   return html`<span class="chip chip-acento" style=${{ background: colorDe(f) }} title=${alias?.[f] || ""}>${f}</span>`;
 }
 
-function EstadoPublicado({ d, nfq }) {
-  if (d.publicado) return html`<a class="chip chip-ok" href=${d.publicado.url} target="_blank" rel="noopener noreferrer"
-    title=${(d.publicado.yaEstaba ? "Ya lo había publicado alguien del equipo · " : "Publicado ") + fLarga(d.publicado.fecha)}>En pases-datos</a>`;
-  if (d.conclusion && d.conclusion !== "success") return html`<span class="chip chip-borde" title="Solo se publican los DPs de ejecuciones correctas">No se publica</span>`;
-  return html`<span class="chip chip-borde" title=${nfq?.sesion ? "Se publica en la próxima sincronización" : "Inicia sesión en GitHub NFQ"}>Sin publicar</span>`;
+/* Si el DP ya está compartido con la web del equipo (pases-datos): una marca discreta, sin enlace. */
+function EstadoPublicado({ d }) {
+  if (!d.publicado) return html`<span class="pub-dp" aria-hidden="true" />`;
+  return html`<span class="pub-dp" title=${"Compartido con la web del equipo " + fLarga(d.publicado.fecha)}><${Icono} n="ok" /><span class="sr">Compartido con la web</span></span>`;
 }
 
 function Componentes({ comps, max = 6 }) {
@@ -146,7 +145,7 @@ function agruparDPs(lista, modo, alias) {
     grupos[idx[k]].dps.push(d);
   };
   for (const d of lista) {
-    if (modo === "proyecto") for (const f of d.features.length ? d.features : [""]) meter("p:" + f, { feature: f, nombre: alias[f] || "" }, d);
+    if (modo === "proyecto") for (const f of d.features?.length ? d.features : [""]) meter("p:" + f, { feature: f, nombre: alias[f] || "" }, d);
     else if (modo === "repo") meter("r:" + d.repo, { repo: d.repo, porRepo: true }, d);
     else meter(d.repo + "|" + d.rama, { repo: d.repo, rama: d.rama, release: d.release }, d);
   }
@@ -176,7 +175,7 @@ function CabGrupoDP({ g, alias, ir, verHistorias, historiasAbiertas }) {
     <span class="ico-release" aria-hidden="true"><${Icono} n=${g.release ? "paquete" : "rama"} /></span>
     <h2>${g.release ? html`Release <span class="mono">${g.release}</span>` : html`<span class="mono"><${Rama} nombre=${g.rama} /></span>`}
       <span class="tenue" style="font-weight:400">${corto(g.repo)}</span></h2>
-    <span class="feats">${uniq(g.dps.flatMap((d) => d.features)).map((f) => html`<${ChipFeature} key=${f} f=${f} alias=${alias} />`)}</span>
+    <span class="feats">${uniq(g.dps.flatMap((d) => d.features || [])).map((f) => html`<${ChipFeature} key=${f} f=${f} alias=${alias} />`)}</span>
     ${g.release ? html`<${ReleaseJira} num=${g.release} />` : ""}
     <div class="acc">
       ${g.release && jira()?.sesion?.estado === "iniciada" ? html`<button class="btn btn-s" aria-expanded=${!!historiasAbiertas} onClick=${verHistorias}><${Icono} n="marcador" /> Historias</button>` : ""}
@@ -195,8 +194,8 @@ export function VistaDPs({ estado, f, setF, setFacetas, ir, aviso }) {
   useEffect(() => { cargar(); }, [estado.sincro?.fin]);
   const alias = useMemo(() => Object.fromEntries(estado.proyectos.map((p) => [p.feature, p.nombre])), [estado]);
   const items = useMemo(() => (datos?.dps || []).filter((d) => !soloReleases || d.release).map((d) => ({
-    o: d, repo: d.repo, fecha: d.fecha, proyectos: d.features.length ? d.features : [""], personas: [],
-    texto: [d.cod, d.rama, d.release, d.repo, ...d.features, ...d.componentes.map((c) => c.nombre)].join(" "),
+    o: d, repo: d.repo, fecha: d.fecha, proyectos: d.features?.length ? d.features : [""], personas: [],
+    texto: [d.cod, d.rama, d.release, d.repo, ...(d.features || []), ...(d.componentes || []).map((c) => c.nombre)].join(" "),
   })), [datos, soloReleases]);
   const facetas = useFacetas(setFacetas, items, f, estado, ["proyectos", "repos", "props"]);
   const props = useMemo(() => propsDeRepos(estado.repos), [estado]);
@@ -222,11 +221,10 @@ export function VistaDPs({ estado, f, setF, setFacetas, ir, aviso }) {
     <div class="barra-grupos">
       <span class="etq-seg">Agrupar por</span>
       <div class="segmento" role="group" aria-label="Agrupar por">${AGRUPAR_DPS.map(([m, t]) => html`<button key=${m} aria-pressed=${modo === m} onClick=${() => { setModo(m); ponerLS("mp-agrupar-dps", m); }}>${t}</button>`)}</div>
-      <span class="publicar-dps">
-        <span class="tenue">${datos.nfq?.sesion ? `Se publican en ${datos.nfq.repo}` : "Inicia sesión en GitHub NFQ para publicarlos"}</span>
-        <button class="btn btn-s" disabled=${publicando || !datos.nfq?.sesion || !sinPublicar} onClick=${publicar}>
-          <${Icono} n=${publicando ? "actualizar" : "subir"} cls=${publicando ? "gira" : ""} /> ${sinPublicar ? `Publicar ${sinPublicar}` : "Todo publicado"}</button>
-      </span>
+      ${datos.nfq?.sesion && sinPublicar ? html`<span class="publicar-dps">
+        <button class="btn btn-t btn-s" disabled=${publicando} onClick=${publicar} title=${"Se comparten solos en cada sincronización (" + datos.nfq.repo + ")"}>
+          <${Icono} n=${publicando ? "actualizar" : "subir"} cls=${publicando ? "gira" : ""} /> Compartir ${sinPublicar} con la web</button>
+      </span>` : ""}
     </div>
     ${!(datos.dps || []).length ? html`<div class="vacio-mini">Todavía no se ha detectado ningún DP en las Actions.</div>` : ""}
     ${grupos.slice(0, nGrupos).map((g) => html`<section class="grupo" key=${g.k}>
@@ -248,7 +246,7 @@ export function VistaDPs({ estado, f, setF, setFacetas, ir, aviso }) {
             title=${d.paquete.comparado && !d.paquete.cambia ? "El número del paquete de GoldenSource (build.properties) no cambia frente a producción" : "Número del paquete de GoldenSource (build.properties)"}>paquete GS ${d.paquete.valor}</span>` : ""}
           ${d.nFuera ? html` <span class="chip chip-borde" title="Cambian, pero el package descriptor no los nombra: no se instalan y no cuentan">${d.nFuera} fuera del descriptor</span>` : ""}
           ${d.descriptor?.ruta && !d.descriptor.aplica ? html` <span class="chip chip-mal" title=${(d.descriptor.error || "El descriptor no nombra ningún fichero del DP") + ": no se ha filtrado nada. Abre el DP y envía el diagnóstico del descriptor."}>descriptor sin entender</span>` : ""}</span>
-        <${EstadoPublicado} d=${d} nfq=${datos.nfq} />
+        <${EstadoPublicado} d=${d} />
       </li>`)}</ul>
     </section>`)}
     ${grupos.length > nGrupos && html`<button class="btn" onClick=${() => setNGrupos(nGrupos + MAX_GRUPOS_DPS)}>Ver ${Math.min(MAX_GRUPOS_DPS, grupos.length - nGrupos)} grupos más (quedan ${grupos.length - nGrupos})</button>`}
@@ -291,7 +289,7 @@ export function VistaDP({ repo, cod, volver, ir, estado, aviso }) {
           : html` Lo que trae frente a <b>${d.frente}</b>.`}</p>
       <div class="meta-commit">
         ${(d.features || []).map((f) => html`<${ChipFeature} key=${f} f=${f} alias=${alias} />`)}
-        ${d.publicado ? html`<a class="chip chip-ok" href=${d.publicado.url} target="_blank" rel="noopener noreferrer">En pases-datos</a>` : html`<span class="chip chip-borde">Sin publicar</span>`}
+        ${d.publicado ? html`<span class="tenue pub-dp-txt" title=${"Compartido " + fLarga(d.publicado.fecha)}><${Icono} n="ok" /> Compartido con la web</span>` : ""}
         ${d.url ? html`<a class="btn btn-s" href=${d.url} target="_blank" rel="noopener noreferrer"><${Icono} n="externo" /> Ejecución</a>` : ""}
         <button class="btn btn-s" onClick=${() => ir({ vista: "repo", repo, sub: "codigo", ref: d.rama })}><${Icono} n="repo" /> Código de la rama</button>
         <button class="btn btn-s" onClick=${() => ir({ vista: "copilot", contexto: { tipo: "dp", repo, cod } })}><${Icono} n="chispa" /> Preguntar a Copilot</button>

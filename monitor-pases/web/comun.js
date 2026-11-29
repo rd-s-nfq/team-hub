@@ -10,7 +10,7 @@ export async function apiReal(ruta, cuerpo) {
     headers: { "X-Monitor-Clave": CLAVE, "Content-Type": "application/json" },
     body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
   });
-  const d = await r.json().catch(() => ({ error: "La app no ha contestado bien (¿se ha cerrado la ventana del monitor?)." }));
+  const d = await r.json().catch(() => ({ error: "La app no ha contestado bien (¿se ha cerrado RDR Coding?)." }));
   if (!r.ok) {
     const e = new Error(d.error || "Error " + r.status);
     e.pista = d.pista;

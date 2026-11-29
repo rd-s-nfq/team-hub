@@ -134,7 +134,7 @@ export function VistaCopilot({ estado, contexto0, modo0, ir, aviso }) {
           <button aria-pressed=${modo === "modificar"} onClick=${() => { setModo("modificar"); setTipo("rama"); }}><${Icono} n="chispa" /> Modificar una feature</button>
         </div>
         ${modo === "consultar" ? html`<div class="segmento" role="group" aria-label="Sobre qué">
-          ${[["rama", "Una rama"], ["dp", "Un DP"], ["nada", "Todo el monitor"]].map(([k, t]) => html`<button key=${k} aria-pressed=${tipo === k} onClick=${() => setTipo(k)}>${t}</button>`)}
+          ${[["rama", "Una rama"], ["dp", "Un DP"], ["nada", "Todo"]].map(([k, t]) => html`<button key=${k} aria-pressed=${tipo === k} onClick=${() => setTipo(k)}>${t}</button>`)}
         </div>` : ""}
         ${tipo === "rama" ? html`<label class="campo-ctx"><span class="sr">Rama</span><select class="inp mono" value=${rid} onChange=${(e) => setRid(e.target.value)}>
             <option value="">Elige la rama…</option>

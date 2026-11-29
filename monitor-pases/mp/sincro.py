@@ -968,6 +968,7 @@ class Monitor:
         out = []
         for i in infos:
             comps, _ = componentes(ficheros_reales(i), reglas, subidas.get(i["repo"], ""))
+            i["features"] = i.get("features") or []  # un DP recién detectado aún no las tiene (se ponen al final de la sincronización)
             i["nIguales"] = len([f for f in i.get("ficheros") or [] if f.get("igualProduccion")])
             i["componentes"] = [{"nombre": c["nombre"], "tipo": c["tipo"], "subida": c["subida"], "borrado": c["borrado"],
                                  "nFich": len(c["ficheros"])} for c in comps]
