@@ -17,7 +17,7 @@ import re
 import xml.etree.ElementTree as ET
 
 ALGORITMO = 2  # sube si cambia cómo se cruzan entradas y ficheros (se recalcula todo)
-LECTOR = 2  # sube si cambia cómo se lee el XML (se vuelve a pedir el descriptor de cada DP)
+LECTOR = 3  # sube si cambia cómo se lee el XML (se vuelve a pedir el descriptor de cada DP)
 PATRON_DEFECTO = r"(?i)(descriptor[^/]*|^package[^/]*)\.xml$"
 MAX_ENTRADAS = 20000
 MAX_BYTES = 4 * 1024 * 1024
@@ -252,3 +252,43 @@ def forma(entradas, ficheros=None, etiquetas=None):
     return {"etiquetas": sorted(por.values(), key=lambda x: -x["n"])[:200], "nEntradas": len(entradas or []),
             "seccion": seccion(entradas)[0] if not etiquetas else "",
             "casanPor": como, "nFicheros": len(ficheros or []), "nCasan": sum(como.values())}
+
+
+# ── build.properties: el número del paquete que se instala ──────────────────
+PROPIEDADES_DEFECTO = "build.properties"
+_RE_PAQ = (re.compile(r"(?i)(package|paquete|paq|pkg).*(number|num|numero|número|version|versi[oó]n|id|build)"),
+           re.compile(r"(?i)(package|paquete|paq|pkg)"),
+           re.compile(r"(?i)(build[._-]?(number|num|id)|^version$|[._]version$)"))
+
+
+def leer_propiedades(datos, maximo=300):
+    """Un .properties de Java -> {clave: valor} (comentarios con # o !, separador = : o espacio, líneas con \\)."""
+    if isinstance(datos, bytes):
+        try:
+            datos = datos.decode("utf-8")
+        except UnicodeDecodeError:
+            datos = datos.decode("latin-1")
+    out, previa = {}, ""
+    for linea in re.split(r"\r\n|\r|\n", (datos or "").lstrip("﻿")):
+        linea = previa + linea.lstrip()
+        previa = ""
+        if not linea or linea[0] in "#!":
+            continue
+        if linea.endswith("\\") and not linea.endswith("\\\\"):
+            previa = linea[:-1]
+            continue
+        m = re.match(r"((?:\\.|[^=:\s\\])+)\s*[=:\s]\s*(.*)$", linea)
+        if m and len(out) < maximo:
+            out[m.group(1).replace("\\", "")] = m.group(2).strip()[:200]
+    return out
+
+
+def clave_paquete(props, preferida=""):
+    """La clave que lleva el número del paquete: la de Ajustes o la que mejor lo parece (package.number, …)."""
+    if preferida and preferida in (props or {}):
+        return preferida
+    for rx in _RE_PAQ:
+        for k in props or {}:
+            if rx.search(k):
+                return k
+    return ""

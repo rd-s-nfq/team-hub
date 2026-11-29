@@ -738,7 +738,7 @@ class Monitor:
                 if d and d["ahead"]:
                     info.update(d, frente=base, frenteSha=base_sha, calculado=_ahora(), congelado=False, yaEnProduccion=False)
                     info.pop("ahead", None)
-                    info["descriptor"] = self._descriptor_seguro(cli, r["repo"], x["sha"])
+                    info["descriptor"] = self._descriptor_seguro(cli, r["repo"], x["sha"], info.get("frenteSha") or "")
                 elif prev is not None and prev.get("ficheros") is not None and prev.get("frente") == base:
                     # Ya está en producción: se queda con lo último calculado antes de entrar.
                     info.update(congelado=True, enProduccion=_ahora(), yaEnProduccion=not prev.get("ficheros"))
@@ -753,7 +753,7 @@ class Monitor:
                         info.update({k2: v for k2, v in d.items() if k2 != "ahead"}, frente=ant["rama"], frenteSha=ant["sha"])
                     info["yaEnProduccion"] = not info.get("ficheros")
                     info["calculado"] = _ahora()
-                    info["descriptor"] = self._descriptor_seguro(cli, r["repo"], x["sha"])
+                    info["descriptor"] = self._descriptor_seguro(cli, r["repo"], x["sha"], info.get("frenteSha") or "")
             except ErrorGHE:  # también la cuota: se reintenta en la próxima sincronización
                 return None
             return k, info
@@ -768,7 +768,7 @@ class Monitor:
         def descriptor_de(k):
             i = self.dps_info.get(k) or {}
             try:
-                return k, self._buscar_descriptor(cli, i["repo"], i["sha"])
+                return k, self._buscar_descriptor(cli, i["repo"], i["sha"], i.get("frenteSha") or "")
             except ErrorGHE:
                 return k, None
         with self._cerrojo:
@@ -787,9 +787,50 @@ class Monitor:
                 info["features"] = self._features_dp(info.get("commits"), r) or info.get("features") or []
 
     # ── package descriptor ──────────────────────────────────────────────────
-    def _buscar_descriptor(self, cli, repo, sha):
+    def _buscar_build(self, cli, repo, sha, frente_sha, raiz):
+        """build.properties (o el de Ajustes) en la raíz del DP: el número del paquete que se instala.
+        Sus propiedades se guardan en la carpeta de datos (por su blob); también las de producción si cambia."""
+        nombre = ((self.cfg.get().get("descriptor") or {}).get("propiedades") or DESC.PROPIEDADES_DEFECTO).lower()
+        ruta = next((r for r in raiz if r.lower() == nombre), "")
+        if not ruta:
+            return None
+
+        def props(ref, blob):
+            clave = "props.%s" % (blob or "%s:%s" % (ref, ruta))
+            if self._entradas_descriptor(clave) is None:
+                datos = cli.crudo("repos/%s/contents/%s" % (repo, urllib.parse.quote(ruta, safe="/")), {"ref": ref}, limite=200000)
+                self._guardar_entradas(clave, {"props": DESC.leer_propiedades(datos)})
+            return clave
+        out = {"ruta": ruta, "blob": raiz[ruta], "props": props(sha, raiz[ruta])}
+        if frente_sha:
+            t = cli.get("repos/%s/git/trees/%s" % (repo, frente_sha), etag=False)[0] or {}
+            antes = next((x.get("sha") or "" for x in t.get("tree") or [] if x.get("path") == ruta and x.get("type") == "blob"), None)
+            out["blobAntes"] = antes or ""
+            if antes and antes != raiz[ruta]:
+                out["propsAntes"] = props(frente_sha, antes)
+        return out
+
+    def paquete(self, info):
+        """El número del paquete del DP según su build.properties, y cómo está en producción."""
+        b = (info.get("descriptor") or {}).get("build")
+        if not b:
+            return None
+        cfgd = self.cfg.get().get("descriptor") or {}
+        props = (self._entradas_descriptor(b.get("props")) or {}).get("props") or {}
+        antes = (self._entradas_descriptor(b.get("propsAntes")) or {}).get("props") if b.get("propsAntes") else None
+        clave = DESC.clave_paquete(props, cfgd.get("clavePaquete") or "")
+        valor = props.get(clave, "") if clave else ""
+        num_dp = re.findall(r"\d+", info.get("cod") or "")
+        return {"ruta": b["ruta"], "clave": clave, "valor": valor, "claves": sorted(props)[:60],
+                "antes": (antes or {}).get(clave, "") if antes is not None and clave else (valor if b.get("blobAntes") == b.get("blob") else ""),
+                "cambia": bool(b.get("blobAntes")) and b.get("blobAntes") != b.get("blob"), "nuevo": b.get("blobAntes") == "",
+                "comparado": "blobAntes" in b,
+                "coincideDP": bool(valor and num_dp and num_dp[-1] in re.findall(r"\d+", valor))}
+
+    def _buscar_descriptor(self, cli, repo, sha, frente_sha=""):
         """El package descriptor del commit del DP: un XML de la raíz. Se guardan sus entradas (en la
-        carpeta de datos, por su blob) y en el DP solo dónde está. -> {ruta, blob, buscado} ({ruta: ""} si no hay)."""
+        carpeta de datos, por su blob) y en el DP solo dónde está. -> {ruta, blob, buscado} ({ruta: ""} si no hay).
+        También el build.properties de la raíz (el número del paquete), en "build"."""
         cfgd = self.cfg.get().get("descriptor") or {}
         if cfgd.get("activo") is False:
             return {"ruta": "", "buscado": _ahora(), "desactivado": True}
@@ -800,6 +841,7 @@ class Monitor:
             pass
         t = cli.get("repos/%s/git/trees/%s" % (repo, sha), etag=False)[0] or {}
         raiz = {x["path"]: x.get("sha") or "" for x in t.get("tree") or [] if x.get("type") == "blob" and "/" not in (x.get("path") or "")}
+        build = self._buscar_build(cli, repo, sha, frente_sha, raiz)
         ruta = DESC.elegir(list(raiz), cfgd.get("patron"))
         if not ruta:
             # No está en la raíz: el menos profundo del repositorio (una llamada más, solo en este caso).
@@ -807,18 +849,18 @@ class Monitor:
             raiz = {x["path"]: x.get("sha") or "" for x in t.get("tree") or [] if x.get("type") == "blob"}
             ruta = DESC.elegir(list(raiz), cfgd.get("patron"), en_raiz=False)
         if not ruta:
-            return {"ruta": "", "buscado": _ahora(), "v": DESC.LECTOR}
+            return {"ruta": "", "buscado": _ahora(), "v": DESC.LECTOR, "build": build}
         blob = "%s.v%d" % (raiz[ruta] or ("%s:%s" % (sha, ruta)), DESC.LECTOR)
         if self._entradas_descriptor(blob) is None:
             # Un fallo al pedirlo (red, permisos) no se guarda: se vuelve a intentar en la próxima sincronización.
             datos = cli.crudo("repos/%s/contents/%s" % (repo, urllib.parse.quote(ruta, safe="/")), {"ref": sha}, limite=DESC.MAX_BYTES)
             self._guardar_entradas(blob, DESC.leer(datos))
-        return {"ruta": ruta, "blob": blob, "buscado": _ahora(), "v": DESC.LECTOR}
+        return {"ruta": ruta, "blob": blob, "buscado": _ahora(), "v": DESC.LECTOR, "build": build}
 
-    def _descriptor_seguro(self, cli, repo, sha):
+    def _descriptor_seguro(self, cli, repo, sha, frente_sha=""):
         """Como _buscar_descriptor, pero un fallo (que no sea la cuota) no impide calcular el DP: se reintenta."""
         try:
-            return self._buscar_descriptor(cli, repo, sha)
+            return self._buscar_descriptor(cli, repo, sha, frente_sha)
         except ErrorCuota:
             raise
         except ErrorGHE:
@@ -857,7 +899,7 @@ class Monitor:
             return
         fs = info.get("ficheros") or []
         for f in fs:
-            for x in ("fueraDescriptor", "enDescriptor", "esDescriptor"):
+            for x in ("fueraDescriptor", "enDescriptor", "esDescriptor", "esBuild"):
                 f.pop(x, None)
         if not d.get("ruta"):
             d.update(clave=clave, aplica=False)
@@ -866,9 +908,13 @@ class Monitor:
         ind = DESC.Indice(e.get("entradas"), etiquetas)
         cand = [f for f in fs if not f.get("igualProduccion")]
         casan = 0
+        ruta_build = (d.get("build") or {}).get("ruta")
         for f in cand:
             if f.get("ruta") == d["ruta"]:
                 f["esDescriptor"] = True
+                continue
+            if ruta_build and f.get("ruta") == ruta_build:
+                f["esBuild"] = True  # el número del paquete: no es un componente (sale en la comprobación)
                 continue
             r = ind.buscar(f.get("ruta")) or (ind.buscar(f["antes"]) if f.get("antes") else None)
             if r:
@@ -898,12 +944,16 @@ class Monitor:
         d = i.get("descriptor") or {}
         e = self._entradas_descriptor(d.get("blob")) or {"entradas": [], "error": ""}
         cfgd = self.cfg.get().get("descriptor") or {}
-        fs = [f["ruta"] for f in i.get("ficheros") or [] if not f.get("igualProduccion") and f.get("ruta") != d.get("ruta")]
+        rb = (d.get("build") or {}).get("ruta")
+        fs = [f["ruta"] for f in i.get("ficheros") or [] if not f.get("igualProduccion") and f.get("ruta") not in (d.get("ruta"), rb)]
         out = DESC.forma(e.get("entradas"), fs, _lista(cfgd.get("etiquetas")))
         ext = Counter((f.rsplit(".", 1)[-1].lower() if "." in f.rsplit("/", 1)[-1] else "(sin)") for f in fs)
         sin = Counter((f.rsplit(".", 1)[-1].lower() if "." in f.rsplit("/", 1)[-1] else "(sin)") for f in
                       [x["ruta"] for x in i.get("ficheros") or [] if x.get("fueraDescriptor") and not x.get("esDescriptor")])
-        return dict(out, formato="monitor-pases/diagnostico-descriptor-1", hay=bool(d.get("ruta")),
+        pq = self.paquete(i) or {}
+        return dict(out, formato="monitor-pases/diagnostico-descriptor-2", hay=bool(d.get("ruta")),
+                    buildProperties={"hay": bool(pq), "claves": pq.get("claves") or [], "clavePaquete": pq.get("clave") or "",
+                                     "cambia": pq.get("cambia"), "coincideDP": pq.get("coincideDP")},
                     extensionDescriptor=(d.get("ruta") or "").rsplit(".", 1)[-1].lower() if d.get("ruta") else "",
                     error=e.get("error") or "", aplica=bool(d.get("aplica")), extensionesDP=dict(ext.most_common(20)),
                     extensionesFuera=dict(sin.most_common(20)), etiquetasAjustes=len(_lista(cfgd.get("etiquetas"))),
@@ -929,9 +979,11 @@ class Monitor:
             propios = {f["ruta"] for f in ficheros_reales(i)}
             i["soloProd"] = {"commits": sp.get("commits") or 0, "enComun": len(propios & set(sp.get("ficheros") or []))}
             de = i.get("descriptor") or {}
+            pq = self.paquete(i)
             i["descriptor"] = {"ruta": de.get("ruta") or "", "aplica": bool(de.get("aplica")), "fuera": de.get("fuera") or 0,
                                "error": de.get("error") or ""}
-            i["nFuera"] = len([f for f in i.get("ficheros") or [] if f.get("fueraDescriptor")])
+            i["nFuera"] = len([f for f in i.get("ficheros") or [] if f.get("fueraDescriptor") and not f.get("esBuild")])
+            i["paquete"] = {"valor": pq["valor"], "cambia": pq["cambia"], "comparado": pq["comparado"], "coincideDP": pq["coincideDP"]} if pq and pq["clave"] else None
             i.pop("ficheros", None)
             i.pop("commits", None)
             out.append(i)
@@ -948,6 +1000,7 @@ class Monitor:
         cfg = self.cfg.get()
         comps, ign = componentes(ficheros_reales(i), cfg.get("reglas") or [], (cfg.get("reposSubida") or {}).get(repo, ""))
         i["componentes"], i["ignorados"] = comps, ign
+        i["paquete"] = self.paquete(i)
         if i.get("soloProduccion"):
             propios = {f["ruta"] for f in ficheros_reales(i)}
             i["soloProduccion"] = dict(i["soloProduccion"], enComun=sorted(propios & set(i["soloProduccion"].get("ficheros") or []))[:100])

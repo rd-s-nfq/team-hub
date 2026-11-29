@@ -791,6 +791,8 @@ function VistaAjustes({ estado, aviso, recargar, jira, recargarJira }) {
           placeholder="Vacío = *descriptor*.xml o package*.xml" /></label>
         <label class="campo"><span>Solo en estos repositorios (expresión regular)</span><input class="inp mono" value=${cfg.descriptor?.repos || ""} onInput=${(e) => set(["descriptor", "repos"], e.target.value)}
           placeholder="Vacío = en todos los que lo tengan" /></label>
+        <label class="campo"><span>Fichero con el número del paquete</span><input class="inp mono" value=${cfg.descriptor?.propiedades || ""} onInput=${(e) => set(["descriptor", "propiedades"], e.target.value)} placeholder="build.properties" /></label>
+        <label class="campo"><span>Clave del número del paquete</span><input class="inp mono" value=${cfg.descriptor?.clavePaquete || ""} onInput=${(e) => set(["descriptor", "clavePaquete"], e.target.value)} placeholder="Vacío = la que lo parezca (package.number…)" /></label>
         <label class="campo ancho"><span>Etiquetas que nombran componentes</span><input class="inp mono" value=${cfg.descriptor?.etiquetas || ""} onInput=${(e) => set(["descriptor", "etiquetas"], e.target.value)}
           placeholder="Vacío = todas. Ej.: component@file, process" />
           <small>Solo si hiciera falta afinar: los nombres salen en el diagnóstico del descriptor de cada DP.</small></label>

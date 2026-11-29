@@ -240,6 +240,10 @@ def _objetos_gs(prod, rel, files, vivos, version, hoy):
                                      + ['    <component type="OBJETO" file="%s"/>' % c for c in comps]
                                      + ['    <process>%s</process>' % g for g in gsps]
                                      + ["  </components>", "</package>"])
+    # build.properties: el número del paquete que se instala (sube en cada DP).
+    prod["build.properties"] = ["# Paquete", "package.name=KYTL-GS", "package.number=117", "build.date=%s" % ayer]
+    rel["build.properties"] = ["# Paquete", "package.name=KYTL-GS", "package.number=118", "build.date=%s" % hoy_s]
+    files.append(_fichero_api("build.properties", prod["build.properties"], rel["build.properties"]))
     prod["package-descriptor.xml"] = desc("2.107.0", ["objetos/T_RDR_BASE.sql"], ["PARAMETROS_RDR"])
     rel["package-descriptor.xml"] = desc(version, sql + ["objetos/T_RDR_BASE.sql"], ["CARGA_RDR", "PARAMETROS_RDR"])
     files.append(_fichero_api("package-descriptor.xml", prod["package-descriptor.xml"], rel["package-descriptor.xml"]))

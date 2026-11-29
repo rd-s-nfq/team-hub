@@ -125,6 +125,11 @@ class TestGspYDescriptor(unittest.TestCase):
                 "GS/workflows/Custom/RDR_Agreements.gsp", "GS/workflows/Custom/OLAP_Counterparties.gsp", "GS/sql/EMISORES_REU.sql"]
         self.assertEqual([f for f in fich if ind.buscar(f)], fich[:2])
         self.assertEqual(D.forma(gs["entradas"], fich)["nCasan"], 2)
+        p = D.leer_propiedades(b"# x\npackage.name = KYTL\r\npackage.number: 4628\nlargo=a\\\n  b\n! otro\n")
+        self.assertEqual(p, {"package.name": "KYTL", "package.number": "4628", "largo": "ab"})
+        self.assertEqual(D.clave_paquete(p), "package.number")
+        self.assertEqual(D.clave_paquete({"version": "3", "app": "x"}), "version")
+        self.assertEqual(D.clave_paquete(p, "package.name"), "package.name")
         solo = D.Indice(e["entradas"], ["item@name"])
         self.assertTrue(solo.buscar("PROC_TRES.gsp") and not solo.buscar("src/objetos/T_UNO.sql"))
 
@@ -683,7 +688,11 @@ class TestConGitHubSimulado(unittest.TestCase):
         self.assertTrue(d["descriptor"]["aplica"])
         dp = self.app.rutas("GET", "/api/dp", {"repo": full, "cod": d["cod"]}, {})
         fuera = {f["ruta"] for f in dp["ficheros"] if f.get("fueraDescriptor")}
-        self.assertEqual(fuera, {"objetos/V_RDR_PRUEBAS_LOCAL.sql", "package-descriptor.xml"})
+        self.assertEqual(fuera, {"objetos/V_RDR_PRUEBAS_LOCAL.sql", "package-descriptor.xml", "build.properties"})
+        # build.properties: el número del paquete, frente al de producción.
+        pq = dp["paquete"]
+        self.assertEqual((pq["clave"], pq["valor"], pq["antes"], pq["cambia"]), ("package.number", "118", "117", True))
+        self.assertEqual(d["paquete"]["valor"], "118")
         en_comps = {r for c in dp["componentes"] for r in c["ficheros"]}
         self.assertFalse(en_comps & fuera)
         self.assertIn("gs/CARGA_RDR.gsp", en_comps)  # nombrado sin carpeta ni extensión

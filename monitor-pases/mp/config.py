@@ -59,7 +59,7 @@ POR_DEFECTO = {
     "reglas": REGLAS_POR_DEFECTO,
     "reposSubida": {},
     # Package descriptor: XML de la raíz que dice qué instala cada DP (lo que no nombra no es componente).
-    "descriptor": {"activo": True, "patron": "", "etiquetas": "", "repos": ""},
+    "descriptor": {"activo": True, "patron": "", "etiquetas": "", "repos": "", "propiedades": "", "clavePaquete": ""},
     # Comparador de .gsp: aparta el ruido (espacios, saltos de línea, orden, ids, fechas y versiones).
     "gsp": {"extensiones": ".gsp", "ruidoPorDefecto": True, "ruido": []},
     "puerto": 8765,

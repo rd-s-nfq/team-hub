@@ -40,7 +40,8 @@ function DiagnosticoDescriptor({ repo, cod, aviso }) {
 function Comprobacion({ d, repo, estado, gsp, aviso }) {
   const [verDiag, setVerDiag] = useState(false);
   const de = d.descriptor;
-  const fuera = (d.ficheros || []).filter((f) => f.fueraDescriptor && !f.esDescriptor).map((f) => f.ruta);
+  const fuera = (d.ficheros || []).filter((f) => f.fueraDescriptor && !f.esDescriptor && !f.esBuild).map((f) => f.ruta);
+  const pq = d.paquete;
   const gs = Object.values(gsp || {}).filter((x) => !x.error);
   const gsRuido = gs.filter((x) => x.sinCambiosReales);
   const brutas = gs.reduce((a, x) => a + x.brutas, 0), reales = gs.reduce((a, x) => a + x.real, 0);
@@ -85,6 +86,14 @@ function Comprobacion({ d, repo, estado, gsp, aviso }) {
         <div><button class="lnk" aria-expanded=${verDiag} onClick=${() => setVerDiag(!verDiag)}>${verDiag ? "Ocultar" : "Ver"} el diagnóstico</button></div>
         ${verDiag ? html`<${DiagnosticoDescriptor} repo=${repo} cod=${d.cod} aviso=${aviso} />` : ""}</div></li>`
       : de && !de.desactivado ? html`<li class="info"><${Icono} n="paquete" /><div class="tenue">Sin package descriptor en la raíz del repositorio: cuentan todos los ficheros que cambian.</div></li>` : ""}
+      ${pq && pq.clave ? html`<li class=${pq.comparado && !pq.cambia ? "aviso" : "ok"}><${Icono} n=${pq.comparado && !pq.cambia ? "mal" : "paquete"} /><div>
+        <b>Número del paquete:</b> <span class="mono">${pq.valor || "(vacío)"}</span>
+        <span class="tenue"> (<span class="mono">${pq.clave}</span> en <span class="mono">${pq.ruta}</span>)</span>
+        ${pq.coincideDP ? html` <span class="chip chip-ok">coincide con ${d.cod}</span>` : ""}
+        ${!pq.comparado ? "" : pq.nuevo ? html`<div class="tenue">En producción no hay ${pq.ruta}.</div>`
+          : pq.cambia ? html`<div class="tenue">En producción: <span class="mono">${pq.antes || "(vacío)"}</span>.</div>`
+          : html`<div><b>No cambia frente a producción:</b> se instalaría con el mismo número de paquete que ya está. Revisa ${pq.ruta} antes de desplegar.</div>`}</div></li>`
+      : pq ? html`<li class="info"><${Icono} n="paquete" /><div class="tenue"><span class="mono">${pq.ruta}</span> no tiene una clave que parezca el número del paquete${pq.claves?.length ? " (claves: " + pq.claves.slice(0, 8).join(", ") + ")" : ""}. Indícala en Ajustes → Package descriptor.</div></li>` : ""}
       ${gs.length ? html`<li class=${gsRuido.length ? "info" : "ok"}><${Icono} n="lineas" /><div>
         <b>.gsp:</b> GitHub enseña ${plural(brutas, "línea cambiada", "líneas cambiadas")} en ${plural(gs.length, "fichero", "ficheros")}; de verdad cambian ${reales}.
         ${gsRuido.length ? html` ${plural(gsRuido.length, "fichero solo tiene", "ficheros solo tienen")} ruido de la herramienta (orden, espacios, ids, fechas o versiones).` : ""}
@@ -230,6 +239,8 @@ export function VistaDPs({ estado, f, setF, setFacetas, ir, aviso }) {
           ${d.soloProd?.enComun ? html` <span class="chip chip-mal" title="Producción ha cambiado ficheros que este DP también cambia: revisa la comprobación del DP">pisaría cambios de producción</span>`
             : d.soloProd?.commits ? html` <span class="chip chip-borde" title="Producción tiene commits que este DP no lleva (no tocan sus ficheros)">producción va por delante</span>` : ""}
           ${d.nIguales ? html` <span class="chip chip-borde" title="Ficheros que ya están iguales en producción: no cuentan">${d.nIguales} ya en producción</span>` : ""}
+          ${d.paquete?.valor ? html` <span class=${"chip " + (d.paquete.comparado && !d.paquete.cambia ? "chip-mal" : "chip-borde")}
+            title=${d.paquete.comparado && !d.paquete.cambia ? "El número del paquete (build.properties) no cambia frente a producción" : "Número del paquete (build.properties)"}>paquete ${d.paquete.valor}</span>` : ""}
           ${d.nFuera ? html` <span class="chip chip-borde" title="Cambian, pero el package descriptor no los nombra: no se instalan y no cuentan">${d.nFuera} fuera del descriptor</span>` : ""}
           ${d.descriptor?.ruta && !d.descriptor.aplica ? html` <span class="chip chip-mal" title=${(d.descriptor.error || "El descriptor no nombra ningún fichero del DP") + ": no se ha filtrado nada. Abre el DP y envía el diagnóstico del descriptor."}>descriptor sin entender</span>` : ""}</span>
         <${EstadoPublicado} d=${d} nfq=${datos.nfq} />
