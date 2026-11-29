@@ -1001,6 +1001,19 @@ class Monitor:
         comps, ign = componentes(ficheros_reales(i), cfg.get("reglas") or [], (cfg.get("reposSubida") or {}).get(repo, ""))
         i["componentes"], i["ignorados"] = comps, ign
         i["paquete"] = self.paquete(i)
+        # Lo que cambia y este DP no instala: ¿lo instala otro DP del repositorio (está en su descriptor)?
+        fuera = {f["ruta"] for f in i.get("ficheros") or [] if f.get("fueraDescriptor") and not f.get("esDescriptor") and not f.get("esBuild")}
+        if fuera:
+            otros = {}
+            with self._cerrojo:
+                for o in self.dps_info.values():
+                    if o.get("repo") != repo or o.get("cod") == cod:
+                        continue
+                    for f in o.get("ficheros") or []:
+                        if f.get("enDescriptor") and f.get("ruta") in fuera:
+                            otros.setdefault(f["ruta"], []).append({"cod": o["cod"], "release": o.get("release") or "", "rama": o.get("rama") or "",
+                                                                    "fecha": o.get("fecha") or "", "enProduccion": bool(o.get("congelado"))})
+            i["fueraOtros"] = {r: sorted(v, key=lambda x: x["fecha"], reverse=True)[:3] for r, v in otros.items()}
         if i.get("soloProduccion"):
             propios = {f["ruta"] for f in ficheros_reales(i)}
             i["soloProduccion"] = dict(i["soloProduccion"], enComun=sorted(propios & set(i["soloProduccion"].get("ficheros") or []))[:100])

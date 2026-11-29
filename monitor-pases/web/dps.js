@@ -77,7 +77,13 @@ function Comprobacion({ d, repo, estado, gsp, aviso }) {
       ${de?.ruta && de.aplica ? html`<li class="ok"><${Icono} n="paquete" /><div>
         <b>Package descriptor</b> <span class="mono">${de.ruta}</span>: nombra ${plural(de.casan || 0, "fichero", "ficheros")} del DP, que son sus componentes.
         ${fuera.length ? html` ${plural(fuera.length, "fichero cambia pero no aparece", "ficheros cambian pero no aparecen")} en él: no se instalan, así que no cuentan como componentes.
-          <details><summary>Ver cuáles</summary><ul class="mono">${fuera.map((f) => html`<li key=${f}>${f}</li>`)}</ul></details>` : " Todos los ficheros que cambian están en él."}
+          <div class="tenue">Son diferencias entre ${d.release ? "la release" : "la rama"} y producción (<span class="mono">${d.frente}</span>) que este paquete no lleva:
+            ${((a, b) => `De ellos, ${a} ${a === 1 ? "lo" : "los"} instala otro DP y ${b} no ${b === 1 ? "lo" : "los"} instala ningún DP de los que ve la app.`)(fuera.filter((f) => d.fueraOtros?.[f]).length, fuera.filter((f) => !d.fueraOtros?.[f]).length)}</div>
+          <details><summary>Ver cuáles</summary><ul class="lista-fuera">${fuera.map((f) => {
+            const o = d.fueraOtros?.[f]?.[0];
+            return html`<li key=${f}><span class="mono">${f}</span> ${o ? html`<span class="chip chip-borde" title=${o.enProduccion ? "Ese DP ya entró en producción" : "Ese DP aún no está en producción"}>lo instala ${o.cod}${o.release ? " · release " + o.release : ""}${o.enProduccion ? " · en producción" : ""}</span>`
+              : html`<span class="chip chip-mal">ningún DP lo instala</span>`}</li>`;
+          })}</ul></details>` : " Todos los ficheros que cambian están en él."}
         <div><button class="lnk" aria-expanded=${verDiag} onClick=${() => setVerDiag(!verDiag)}>${verDiag ? "Ocultar" : "Ver"} el diagnóstico del descriptor</button></div>
         ${verDiag ? html`<${DiagnosticoDescriptor} repo=${repo} cod=${d.cod} aviso=${aviso} />` : ""}</div></li>`
       : de?.ruta ? html`<li class="aviso"><${Icono} n="mal" /><div>

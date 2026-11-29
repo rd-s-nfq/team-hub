@@ -1025,3 +1025,5 @@ tr.fuera-desc td { color: var(--ink-3); }
 .lista-compr button.lnk { border: 0; background: none; padding: 0; margin-top: 4px; color: var(--brand); font: inherit; font-weight: 700; cursor: pointer; }
 .lista-compr button.lnk:hover { text-decoration: underline; }
 .lista-compr .ruido { margin: 8px 0 0; max-width: 720px; }
+.lista-fuera { list-style: none; padding-left: 0 !important; display: grid; gap: 4px; }
+.lista-fuera li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

@@ -696,6 +696,7 @@ class TestConGitHubSimulado(unittest.TestCase):
         en_comps = {r for c in dp["componentes"] for r in c["ficheros"]}
         self.assertFalse(en_comps & fuera)
         self.assertIn("gs/CARGA_RDR.gsp", en_comps)  # nombrado sin carpeta ni extensión
+        self.assertEqual(dp["fueraOtros"], {})  # ningún otro DP del repo instala la prueba local
         self.assertEqual(d["nFuera"], 2)
         # El pase marca lo que no se instala.
         comps = [c for p in P.propuesta(self.mon, d["features"]) for c in p["componentes"] if c["repo"] == full]
