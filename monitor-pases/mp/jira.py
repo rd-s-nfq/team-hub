@@ -18,6 +18,7 @@ formas como «9.999.9»), nunca títulos, descripciones ni personas.
 """
 
 import base64
+import os
 import collections
 import datetime as dt
 import json
@@ -430,8 +431,18 @@ class Jira:
         self.guardar()
         if auth and auth[0] == "cookie":
             import shutil
-            shutil.rmtree(self.perfil, ignore_errors=True)  # se borra la sesión del navegador de la app
-            shutil.rmtree(str(self.perfil) + "-edge", ignore_errors=True)
+            # Se borra la sesión del navegador de la app. En Windows, Chrome puede tener aún ficheros abiertos un
+            # momento después de cerrarse: se cierran los de la app y se reintenta unos segundos.
+            try:
+                navegador.Navegador(self.perfil, self.cfg.get()["jira"].get("navegador") or "", self.nav_ultimo).cerrar_abiertos()
+            except Exception:
+                pass
+            for carpeta in (str(self.perfil), str(self.perfil) + "-edge"):
+                for _ in range(20):
+                    shutil.rmtree(carpeta, ignore_errors=True)
+                    if not os.path.exists(carpeta):
+                        break
+                    time.sleep(0.5)
             return self.publica()
         if auth and not self.demo:
             try:
