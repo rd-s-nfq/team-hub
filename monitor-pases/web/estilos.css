@@ -66,6 +66,12 @@ a { color: var(--brand); }
   border-bottom: 1px solid var(--line); position: relative; z-index: 5; }
 .marca { display: flex; align-items: center; gap: 10px; font: 600 18px/1 var(--f-head); letter-spacing: -0.01em; white-space: nowrap; }
 .marca svg, .marca .logo { flex: none; display: block; }
+.marca .logo { width: 34px; height: 34px; }
+.marca.grande .logo { width: 44px; height: 44px; }
+.logo-pata { stroke: var(--brand); }
+.logo-chip { fill: var(--electric); stroke: var(--brand); }
+:root[data-theme="dark"] .logo-pata, :root[data-theme="dark"] .logo-chip { stroke: var(--serene); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .logo-pata, :root:not([data-theme="light"]) .logo-chip { stroke: var(--serene); } }
 .marca small { font: 700 11px/1 var(--f-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
 .pestanas { display: flex; gap: 2px; height: 100%; }
 .pestanas button { border: 0; background: none; padding: 0 14px; height: 100%; cursor: pointer; font-weight: 700; color: var(--ink-2);

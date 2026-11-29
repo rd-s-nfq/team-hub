@@ -133,7 +133,7 @@ async function abrirPanel({ demo = false } = {}) {
   if (!panel) {
     panel = vscode.window.createWebviewPanel("monitorPases", "RDR Coding", vscode.ViewColumn.Active,
       { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [vscode.Uri.file(path.join(ctx.extensionPath, "media"))] });
-    panel.iconPath = vscode.Uri.file(path.join(ctx.extensionPath, "media", "icono.png"));
+    panel.iconPath = vscode.Uri.file(path.join(ctx.extensionPath, "media", "chip.png"));
     panel.mpUrl = null;
     panel.webview.onDidReceiveMessage((d) => {
       if (!d) return;

@@ -100,7 +100,15 @@ export const BotonTema = ({ tema, cambiar }) => {
     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" class=${tema === "dark" ? "girado" : ""}>
       <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" /></svg></button>`;
 };
-export const Marca = () => html`<img class="logo" src="logo.svg" width="26" height="26" alt="" aria-hidden="true" />`;
+// El logo (chip con RDR) sin fondo, recortado a sus patas y con los colores del tema: se ve grande en poco sitio.
+// Mismo dibujo que build/logo.js.
+const PATAS = [46, 58, 70, 82].map((p) => `M${p} 22v9M${p} 97v9M22 ${p}h9M97 ${p}h9`).join("");
+export const Marca = () => html`<svg class="logo" viewBox="20 20 88 88" aria-hidden="true">
+  <path d=${PATAS} class="logo-pata" stroke-width="4.5" stroke-linecap="round" />
+  <rect x="34" y="34" width="60" height="60" rx="10" class="logo-chip" stroke-width="3" />
+  <circle cx="44" cy="44" r="3.6" fill="#FFE761" />
+  <path d="M0 13V0h5a3.5 3.5 0 0 1 0 7H0M4.5 7l4.5 6M12 0h3.5a6 6.5 0 0 1 0 13H12ZM25 13V0h5a3.5 3.5 0 0 1 0 7h-5M29.5 7l4.5 6" transform="translate(47 57.5)"
+    fill="none" stroke="#F7F8F8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" /></svg>`;
 
 export const FUENTE = { resumen: "del resumen de la Action", "anotación": "de una anotación de la Action", log: "del log de la Action", pasos: "del nombre de un paso", manual: "puesto a mano" };
 export const ESTADO_PR = { abierta: "abierta", mergeada: "mergeada", cerrada: "cerrada" };

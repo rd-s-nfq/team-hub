@@ -1,8 +1,11 @@
 // RDR Coding · logo (chip con RDR). Genera todos los iconos desde un solo dibujo:
 //   vscode/media/icono.svg   barra de actividad de VS Code (un color: currentColor)
 //   vscode/media/icono.png   icono del plugin (128 px)
+//   vscode/media/chip.png    pestaña del panel (solo el chip)
 //   build/icono.ico          icono del .exe (16, 32, 48 y 256 px)
-//   web/logo.svg             marca de la cabecera y favicon de la app
+//   web/logo.svg             el icono completo (con su fondo)
+//   web/favicon.svg          solo el chip (pestaña del navegador: se ve más grande)
+// La marca de la cabecera (web/comun.js, Marca) es el mismo chip sin fondo y con los colores del tema.
 // Las letras RDR son trazos (no texto): se ven igual sin depender de ninguna fuente.
 //   NODE_PATH=$(npm root -g) node build/logo.js      (necesita Playwright para los PNG)
 "use strict";
@@ -32,14 +35,17 @@ function chip({ fondo = true } = {}) {
 }
 
 const color = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">${chip()}</svg>`;
+// Solo el chip, recortado a sus patas: para tamaños pequeños.
+const soloChip = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 20 88 88">${chip({ fondo: false })}</svg>`;
 
 // Barra de actividad: un solo color, chip, patas y RDR.
+// Barra de actividad: el chip ocupa casi todo el cuadro para que RDR se distinga a 24 px.
 let pins24 = "";
-for (const p of [8.6, 12, 15.4]) pins24 += `M${p} 2v2.2M${p} 19.8V22M2 ${p}h2.2M19.8 ${p}H22`;
+for (const p of [8, 12, 16]) pins24 += `M${p} .9v2.1M${p} 21v2.1M.9 ${p}h2.1M21 ${p}h2.1`;
 const mono = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">` +
-  `<rect x="5.5" y="5.5" width="13" height="13" rx="2.2" stroke-width="1.5"/>` +
-  `<path d="${pins24}" stroke-width="1.3" stroke-linecap="round"/>` +
-  `<path d="${LETRAS}" transform="translate(7.4 10.2) scale(.27)" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  `<rect x="4" y="4" width="16" height="16" rx="2.8" stroke-width="1.5"/>` +
+  `<path d="${pins24}" stroke-width="1.4" stroke-linecap="round"/>` +
+  `<path d="${LETRAS}" transform="translate(5.9 9.65) scale(.36)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 function ico(pngs) {
   // ICO con PNG dentro (Windows Vista o superior).
@@ -58,21 +64,24 @@ function ico(pngs) {
 
 (async () => {
   fs.writeFileSync(path.join(RAIZ, "web", "logo.svg"), color + "\n");
+  fs.writeFileSync(path.join(RAIZ, "web", "favicon.svg"), soloChip + "\n");
   fs.writeFileSync(path.join(RAIZ, "vscode", "media", "icono.svg"), mono + "\n");
   const { chromium } = require("playwright");
   const nav = await chromium.launch();
-  const png = async (tam) => {
+  const png = async (tam, svg = color) => {
     const p = await nav.newPage({ viewport: { width: tam, height: tam }, deviceScaleFactor: 1 });
-    await p.setContent(`<html><body style="margin:0;background:transparent">${color.replace("<svg ", `<svg width="${tam}" height="${tam}" `)}</body></html>`);
+    await p.setContent(`<html><body style="margin:0;background:transparent">${svg.replace("<svg ", `<svg width="${tam}" height="${tam}" `)}</body></html>`);
     const b = await p.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: tam, height: tam } });
     await p.close();
     return b;
   };
   fs.writeFileSync(path.join(RAIZ, "vscode", "media", "icono.png"), await png(128));
+  // Pestaña del panel en VS Code (16 px): solo el chip, que se ve más grande.
+  fs.writeFileSync(path.join(RAIZ, "vscode", "media", "chip.png"), await png(64, soloChip));
   const tams = [16, 32, 48, 256];
   const imgs = [];
   for (const t of tams) imgs.push([t, await png(t)]);
   fs.writeFileSync(path.join(RAIZ, "build", "icono.ico"), ico(imgs));
   await nav.close();
-  console.log("Listo: web/logo.svg, vscode/media/icono.svg, vscode/media/icono.png y build/icono.ico");
+  console.log("Listo: web/logo.svg, web/favicon.svg, vscode/media/icono.svg, vscode/media/icono.png y build/icono.ico");
 })().catch((e) => { console.error(e); process.exit(1); });
