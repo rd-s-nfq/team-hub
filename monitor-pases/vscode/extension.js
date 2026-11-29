@@ -28,7 +28,7 @@ function estadoBarra(texto, tooltip) {
 }
 
 /* ── Motor ── */
-async function asegurarMotor({ demo = false } = {}) {
+async function asegurarMotor({ demo = false, silencioso = false } = {}) {
   if (motor && motor.demo === demo && await M.vivo(motor.url)) return motor;
   if (motor && motor.demo !== demo) await detener();
   if (arrancando) return arrancando;
@@ -39,6 +39,7 @@ async function asegurarMotor({ demo = false } = {}) {
     try {
       python = await M.buscarPython(propio ? [[propio]] : []);
     } catch (e) {
+      if (silencioso) throw e;
       const elegir = "Elegir Python…";
       vscode.window.showErrorMessage(`RDR Coding: ${e.message} Indica la ruta de python.exe en Ajustes (monitorPases.python).`, elegir, "Abrir Ajustes")
         .then((r) => {
@@ -82,6 +83,32 @@ async function llamar(ruta, cuerpo) {
 }
 
 /* ── Panel con la app ── */
+// Mientras arranca el motor (unos segundos la primera vez), el panel ya está abierto y lo dice.
+function htmlCargando(webview, error) {
+  const nonce = crypto.randomBytes(16).toString("base64");
+  const logo = webview.asWebviewUri ? webview.asWebviewUri(vscode.Uri.file(path.join(ctx.extensionPath, "media", "icono.png"))) : "";
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webview.cspSource || "'self'"}; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
+<style>
+  html,body{margin:0;height:100%;background:var(--vscode-editor-background);color:var(--vscode-foreground);font-family:var(--vscode-font-family)}
+  .c{height:100%;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px}
+  img{width:72px;height:72px;${error ? "" : "animation:latido 1.6s ease-in-out infinite"}}
+  @keyframes latido{50%{transform:scale(.94);opacity:.75}}
+  @media (prefers-reduced-motion: reduce){img{animation:none}}
+  b{font-size:15px}.t{opacity:.75;max-width:460px;line-height:1.45}
+  button{margin-top:4px;padding:6px 12px;border:0;border-radius:2px;cursor:pointer;background:var(--vscode-button-background);color:var(--vscode-button-foreground);font:inherit}
+</style></head><body><div class="c">
+  ${logo ? `<img src="${logo}" alt="">` : ""}
+  <b>${error ? "RDR Coding no ha podido arrancar" : "Arrancando RDR Coding…"}</b>
+  <span class="t">${error ? String(error).replace(/[<>&]/g, "") : "La primera vez tarda unos segundos: se pone en marcha el motor con el Python del equipo."}</span>
+  ${error ? `<button id="r">Ver el registro</button>` : ""}
+</div><script nonce="${nonce}">
+  const vs = acquireVsCodeApi();
+  const r = document.getElementById("r");
+  if (r) r.addEventListener("click", () => vs.postMessage({ comando: "monitorPases.verRegistro" }));
+</script></body></html>`;
+}
+
 function htmlPanel(webview, url) {
   const nonce = crypto.randomBytes(16).toString("base64");
   const src = `${url}${url.includes("?") ? "&" : "?"}vscode=1&tema=${temaVS()}`;
@@ -102,27 +129,33 @@ function htmlPanel(webview, url) {
 }
 
 async function abrirPanel({ demo = false } = {}) {
+  // El panel se abre al momento (con «Arrancando…» si el motor aún no está); la app aparece en cuanto el motor contesta.
+  if (!panel) {
+    panel = vscode.window.createWebviewPanel("monitorPases", "RDR Coding", vscode.ViewColumn.Active,
+      { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [vscode.Uri.file(path.join(ctx.extensionPath, "media"))] });
+    panel.iconPath = vscode.Uri.file(path.join(ctx.extensionPath, "media", "icono.png"));
+    panel.mpUrl = null;
+    panel.webview.onDidReceiveMessage((d) => {
+      if (!d) return;
+      if (d.comando === "monitorPases.verRegistro") salida.show();
+      else if (d.tipo === "abrir" && /^https?:\/\//i.test(String(d.url || ""))) vscode.env.openExternal(vscode.Uri.parse(d.url));
+      else if (d.tipo === "copiar" && typeof d.texto === "string") vscode.env.clipboard.writeText(d.texto).then(() => vscode.window.setStatusBarMessage("Copiado", 2000));
+    });
+    panel.onDidDispose(() => { panel = null; });
+  } else {
+    panel.reveal();
+  }
+  const p = panel;
+  const listo = motor && motor.demo === demo;
+  if (!p.mpUrl && !listo) p.webview.html = htmlCargando(p.webview);
   let m;
   try { m = await asegurarMotor({ demo }); } catch (e) {
+    if (panel === p) p.webview.html = htmlCargando(p.webview, e.message);
     vscode.window.showErrorMessage("RDR Coding: " + e.message, "Ver el registro").then((r) => r && salida.show());
     return;
   }
   const externa = (await vscode.env.asExternalUri(vscode.Uri.parse(m.url))).toString();
-  if (panel) {
-    if (panel.mpUrl !== externa) { panel.webview.html = htmlPanel(panel.webview, externa); panel.mpUrl = externa; }
-    panel.reveal();
-    return;
-  }
-  panel = vscode.window.createWebviewPanel("monitorPases", "RDR Coding", vscode.ViewColumn.Active,
-    { enableScripts: true, retainContextWhenHidden: true });
-  panel.iconPath = vscode.Uri.file(path.join(ctx.extensionPath, "media", "icono.png"));
-  panel.mpUrl = externa;
-  panel.webview.html = htmlPanel(panel.webview, externa);
-  panel.webview.onDidReceiveMessage((d) => {
-    if (d.tipo === "abrir" && /^https?:\/\//i.test(String(d.url || ""))) vscode.env.openExternal(vscode.Uri.parse(d.url));
-    else if (d.tipo === "copiar" && typeof d.texto === "string") vscode.env.clipboard.writeText(d.texto).then(() => vscode.window.setStatusBarMessage("Copiado", 2000));
-  });
-  panel.onDidDispose(() => { panel = null; });
+  if (panel === p && p.mpUrl !== externa) { p.webview.html = htmlPanel(p.webview, externa); p.mpUrl = externa; }
 }
 
 /* ── Barra lateral: estado y accesos ── */
@@ -216,6 +249,8 @@ function activate(context) {
   }));
   context.subscriptions.push({ dispose: () => { detener(); } });
   if (conf().get("abrirAlIniciar")) abrirPanel({ demo: false });
+  // El motor se pone en marcha en segundo plano al abrir VS Code: al pulsar el icono, la app sale enseguida.
+  else if (conf().get("arrancarAlIniciar") !== false) setTimeout(() => { if (!motor && !arrancando) asegurarMotor({ silencioso: true }).catch((e) => log("No se ha podido arrancar el motor: " + e.message)); }, 1500);
 }
 
 function deactivate() { return detener(); }

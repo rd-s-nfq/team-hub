@@ -2,7 +2,7 @@
   "name": "monitor-pases",
   "displayName": "RDR Coding",
   "description": "RDR Coding by NFQ: GitHub BBVA, Jira, DPs y el pase en VS Code.",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "publisher": "nfq",
   "private": true,
   "license": "SEE LICENSE IN LICENSE.txt",
@@ -111,6 +111,11 @@
           "type": "number",
           "default": 0,
           "description": "Puerto local del motor. 0: el de siempre (8765, o el siguiente libre)."
+        },
+        "monitorPases.arrancarAlIniciar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Poner en marcha el motor en segundo plano al abrir VS Code, para que RDR Coding se abra al momento."
         },
         "monitorPases.abrirAlPulsarIcono": {
           "type": "boolean",
