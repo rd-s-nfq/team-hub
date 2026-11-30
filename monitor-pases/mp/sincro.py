@@ -389,8 +389,8 @@ class Monitor:
 
         lista = cli.paginar("repos/%s/branches" % full, max_paginas=30)
         shas = {x["name"]: x["commit"]["sha"] for x in lista}
-        candidatas = [(b.get("basesRepo") or {}).get(full), b.get("baseProduccion"), "master", "main", r.get("default_branch")]
-        base = next((c for c in candidatas if c and c in shas), None)
+        claves_base = []
+        base = self._elegir_base(cli, full, shas, b, r.get("default_branch"), claves_base)
         base_sha = shas.get(base)
         info["base"] = base
         info["nRamas"] = len(shas)
@@ -439,7 +439,7 @@ class Monitor:
         for x in runs:
             runs_de[x.get("head_branch")].append(x)
 
-        usadas_compare, usadas_runs = set(), set()
+        usadas_compare, usadas_runs = set(claves_base), set()
         salida = {}
 
         # La rama base, para ver en Actividad lo que entra en producción.
@@ -482,6 +482,45 @@ class Monitor:
             for x in ex.map(una_rama, elegidas):
                 salida[x["id"]] = x
         return info, salida, usadas_compare, usadas_runs
+
+    def _elegir_base(self, cli, full, shas, b, por_defecto, claves):
+        """La rama de producción del repositorio. La fijada para el repo (basesRepo) manda; si no, de la
+        configurada (baseProduccion), master y main, la más al día: un repo con las dos suele tener una
+        abandonada (p. ej. master tras pasar a main) y compararse con ella saca cambios que ya están en
+        producción. La que contiene a la otra gana; si han divergido, la del último commit más reciente."""
+        fija = (b.get("basesRepo") or {}).get(full)
+        if fija and fija in shas:
+            return fija
+        cands = [c for c in dict.fromkeys([b.get("baseProduccion") or "master", "master", "main"]) if c in shas]
+        if not cands:
+            return por_defecto if por_defecto in shas else None
+        elegida = cands[0]
+        for otra in cands[1:]:
+            if shas[otra] == shas[elegida]:
+                continue
+            clave = "%s|bases|%s|%s" % (full, shas[elegida], shas[otra])
+            claves.append(clave)
+            gana = self.cache_compare.get(clave)
+            if gana not in ("a", "b"):
+                try:
+                    d = cli.get("repos/%s/compare/%s...%s" % (full, shas[elegida], shas[otra]), etag=False)[0] or {}
+                except ErrorCuota:
+                    raise
+                except ErrorGHE:
+                    continue
+                est = d.get("status")
+                if est == "ahead":
+                    gana = "b"
+                elif est == "diverged":
+                    fa = (((d.get("base_commit") or {}).get("commit") or {}).get("committer") or {}).get("date") or ""
+                    fb = ((((d.get("commits") or [{}])[-1]).get("commit") or {}).get("committer") or {}).get("date") or ""
+                    gana = "b" if fb > fa else "a"
+                else:
+                    gana = "a"
+                self.cache_compare[clave] = gana
+            if gana == "b":
+                elegida = otra
+        return elegida
 
     def _rama(self, cli, cfg, full, url_repo, n, sha, base, base_sha, pr, runs, usadas_compare, usadas_runs):
         b = cfg["bbva"]
@@ -712,6 +751,7 @@ class Monitor:
             if r.get("baseSha"):
                 base_de[r["repo"]] = (r.get("base"), r["baseSha"])
         trabajo, vistos = [], set()
+        p_rel = cfg["bbva"].get("patronRelease")
         for r in ramas.values():
             for x in r.get("runs") or []:
                 for cod in x.get("dps") or []:
@@ -721,8 +761,10 @@ class Monitor:
                     vistos.add(k)
                     prev = self.dps_info.get(k)
                     base = base_de.get(r["repo"])
-                    if prev is None or (not prev.get("congelado") and base and prev.get("frenteSha") != base[1]
-                                        and prev.get("frente") == base[0]):
+                    otra_base = bool(base and prev and prev.get("frente") != base[0]
+                                     and not version_release(prev.get("frente") or "", p_rel))
+                    if prev is None or otra_base or (
+                            not prev.get("congelado") and base and prev.get("frenteSha") != base[1]):
                         trabajo.append((k, r, x, cod, prev))
         arboles = {}
 
@@ -733,9 +775,13 @@ class Monitor:
                 "cod": cod, "repo": r["repo"], "rama": r["rama"], "release": r.get("release") or "",
                 "sha": x["sha"], "run": x.get("id"), "fecha": x.get("fecha"), "url": x.get("url"),
                 "conclusion": x.get("conclusion"), "fuente": x.get("fuenteDP"), "flujo": x.get("nombre"), "detectado": _ahora()}
+            def limpiar():
+                for viejo in ("soloProduccion", "comprobadoContenido", "mergeBase", "estadoGH", "behind"):
+                    info.pop(viejo, None)  # del cálculo anterior: se vuelven a poner si tocan
             try:
                 d = self._comparar_dp(cli, r["repo"], base_sha, x["sha"], arboles) if base_sha else None
                 if d and d["ahead"]:
+                    limpiar()
                     info.update(d, frente=base, frenteSha=base_sha, calculado=_ahora(), congelado=False, yaEnProduccion=False)
                     info.pop("ahead", None)
                     info["descriptor"] = self._descriptor_seguro(cli, r["repo"], x["sha"], info.get("frenteSha") or "")
@@ -744,6 +790,7 @@ class Monitor:
                     info.update(congelado=True, enProduccion=_ahora(), yaEnProduccion=not prev.get("ficheros"))
                 else:
                     # Ya estaba en producción la primera vez que se vio: frente a la release anterior.
+                    limpiar()
                     info.update(frente=base, frenteSha=base_sha, ficheros=[], commits=[], truncado=False, congelado=True)
                     previas = sorted((o for o in releases[r["repo"]] if r.get("release") and clave_version(o["release"]) < clave_version(r["release"])),
                                      key=lambda o: clave_version(o["release"]))

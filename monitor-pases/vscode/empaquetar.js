@@ -1,5 +1,6 @@
 // Empaqueta el plugin: copia el motor (monitor.py, mp/, web/, config-equipo.json) a «motor/»,
-// pone la versión del motor en package.json y crea MonitorPases-<versión>.vsix con vsce.
+// pone la versión del motor en package.json y crea RDR-Coding-<versión>.vsix con vsce
+// (y una copia, MonitorPases.vsix, para el enlace fijo de siempre).
 //   node empaquetar.js            (necesita npx y acceso al registro de npm)
 "use strict";
 const fs = require("fs");
@@ -21,7 +22,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(aqui, "package.json"), "utf8"))
 pkg.version = version;
 fs.writeFileSync(path.join(aqui, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
 
-const salida = `MonitorPases-${version}.vsix`;
+const salida = `RDR-Coding-${version}.vsix`;
 cp.execSync(`npx --yes @vscode/vsce@3.2.1 package --no-dependencies --allow-missing-repository --skip-license -o ${salida}`,
   { cwd: aqui, stdio: "inherit", shell: true });
 fs.copyFileSync(path.join(aqui, salida), path.join(aqui, "MonitorPases.vsix"));

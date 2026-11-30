@@ -23,6 +23,7 @@ if os.environ.get("CI"):  # en la CI, si algo se cuelga, se ve dónde (todos los
 
 from mp import clasificar as C  # noqa: E402
 from mp import pase as P  # noqa: E402
+from mp.publicar import CALCULO as P_CALCULO  # noqa: E402
 
 
 class TestReglas(unittest.TestCase):
@@ -132,6 +133,49 @@ class TestGspYDescriptor(unittest.TestCase):
         self.assertEqual(D.clave_paquete(p, "package.name"), "package.name")
         solo = D.Indice(e["entradas"], ["item@name"])
         self.assertTrue(solo.buscar("PROC_TRES.gsp") and not solo.buscar("src/objetos/T_UNO.sql"))
+
+
+class TestRamaProduccion(unittest.TestCase):
+    """Con master y main a la vez, producción es la que está al día (la otra suele estar abandonada)."""
+
+    def elegir(self, shas, estado, b=None, fechas=("2026-01-01T00:00:00Z", "2026-06-01T00:00:00Z")):
+        from types import SimpleNamespace
+        from mp import sincro
+        llamadas = []
+
+        class Cli:
+            def get(self, ruta, *a, **k):
+                llamadas.append(ruta)
+                return [{"status": estado, "base_commit": {"commit": {"committer": {"date": fechas[0]}}},
+                         "commits": [{"commit": {"committer": {"date": fechas[1]}}}]}]
+        yo = SimpleNamespace(cache_compare={})
+        claves = []
+        r = sincro.Monitor._elegir_base(yo, Cli(), "org/repo", shas, b or {"baseProduccion": "master"}, "develop", claves)
+        # La segunda vez sale de la caché, sin llamar a GitHub.
+        n = len(llamadas)
+        self.assertEqual(sincro.Monitor._elegir_base(yo, Cli(), "org/repo", shas, b or {"baseProduccion": "master"}, "develop", []), r)
+        self.assertEqual(len(llamadas), n)
+        return r, llamadas
+
+    def test_main_al_dia_gana_a_master_abandonada(self):
+        r, ll = self.elegir({"master": "a" * 40, "main": "b" * 40, "develop": "c" * 40}, "ahead")
+        self.assertEqual(r, "main")
+        self.assertEqual(ll, ["repos/org/repo/compare/%s...%s" % ("a" * 40, "b" * 40)])
+
+    def test_master_al_dia_se_queda(self):
+        self.assertEqual(self.elegir({"master": "a" * 40, "main": "b" * 40}, "behind")[0], "master")
+
+    def test_divergidas_la_del_ultimo_commit(self):
+        self.assertEqual(self.elegir({"master": "a" * 40, "main": "b" * 40}, "diverged")[0], "main")
+        self.assertEqual(self.elegir({"master": "a" * 40, "main": "b" * 40}, "diverged",
+                                     fechas=("2026-06-01T00:00:00Z", "2026-01-01T00:00:00Z"))[0], "master")
+
+    def test_una_sola_o_fijada(self):
+        self.assertEqual(self.elegir({"main": "b" * 40}, "ahead")[0], "main")
+        self.assertEqual(self.elegir({"develop": "c" * 40}, "ahead")[0], "develop")
+        r, ll = self.elegir({"master": "a" * 40, "main": "b" * 40}, "ahead",
+                            b={"baseProduccion": "master", "basesRepo": {"org/repo": "master"}})
+        self.assertEqual((r, ll), ("master", []))
 
 
 class TestNavegador(unittest.TestCase):
@@ -753,7 +797,7 @@ class TestConGitHubSimulado(unittest.TestCase):
         info["publicado"] = {"fecha": "2026-01-01T00:00:00Z", "url": "x"}
         self.assertEqual(self.app.publicar(forzar=True)["publicados"], 1)
         nuevo = json.loads(self.datos.contenidos[ck]["texto"])
-        self.assertEqual(nuevo["calculo"], 4)
+        self.assertEqual(nuevo["calculo"], P_CALCULO)
         self.assertNotIn("V_RDR_PRUEBAS_LOCAL", json.dumps(nuevo))
         self.assertEqual(self.app.publicar(forzar=True)["publicados"], 0)
 

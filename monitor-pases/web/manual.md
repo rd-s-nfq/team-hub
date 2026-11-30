@@ -9,7 +9,7 @@ El RDR Coding es una app para la **VDI de BBVA**. Junta en un solo sitio lo que 
 - la preparación del pase.
 
 ### Abrir y cerrar (plugin de VS Code)
-1. Instala `MonitorPases.vsix`: en VS Code, **Extensiones → ⋯ → Instalar desde VSIX…**.
+1. Instala `RDR-Coding-<versión>.vsix` (o `MonitorPases.vsix`, el mismo): en VS Code, **Extensiones → ⋯ → Instalar desde VSIX…**.
 2. Pulsa **RDR Coding** en la barra de estado (abajo a la izquierda) o su icono en la barra lateral: la app se abre en un panel de VS Code.
 3. Todo está también en `Ctrl+Shift+P` → «RDR Coding»: *Iniciar sesión en Jira (abre Chrome)*, *Actualizar ahora*, *Abrir en el navegador*, *Probar la demo*, *Ver el registro*…
 
@@ -147,7 +147,7 @@ Pulsa un DP para ver todos sus componentes (con buscador y filtro por tipo) y su
 En la lista, dos avisos te dicen qué DPs mirar: **pisaría cambios de producción** (en rojo) y **producción va por delante**.
 
 ### Cómo se calcula lo que trae (frente a producción)
-1. Se compara el commit del DP con **producción** (`master`), como la comparación de GitHub.
+1. Se compara el commit del DP con **producción**, como la comparación de GitHub. Si el repositorio tiene `master` y `main`, producción es **la que está al día**: la otra suele estar abandonada. La ficha del DP dice con qué rama y commit se ha comparado, con un enlace a la misma comparación en GitHub.
 2. Se mira el **contenido**: un fichero del DP que ya es **idéntico** al de producción no cuenta. Es lo que pasa cuando entró por otro lado: una release anterior con *squash*, un *cherry-pick* o un hotfix.
 3. Se mira **al revés**: lo que producción tiene y el DP no lleva (un hotfix que no se ha bajado a la release).
 4. Mientras la release **no está en producción**, se recalcula cada vez que producción cambia. Cuando entra, se **congela** con el último cálculo. Si la app ve el DP por primera vez con la release ya en producción, lo compara con la release anterior.

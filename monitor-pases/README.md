@@ -14,8 +14,8 @@ Además sigue los **DPs de cada release** (qué componentes lleva cada uno y qu�
 
 ## Instalar el plugin de VS Code
 
-1. Descarga **[MonitorPases.vsix](https://github.com/rdr-nfq/team-hub/releases/download/monitor-pases/MonitorPases.vsix)**. El enlace no cambia entre versiones; la versión se ve en la [release «monitor-pases»](https://github.com/rdr-nfq/team-hub/releases/tag/monitor-pases).
-2. En VS Code: **Extensiones** (`Ctrl+Shift+X`) → **⋯** (arriba a la derecha) → **Instalar desde VSIX…** → elige el fichero. O en una terminal: `code --install-extension MonitorPases.vsix`.
+1. Descarga el `.vsix` de la [release «monitor-pases»](https://github.com/rdr-nfq/team-hub/releases/tag/monitor-pases): **`RDR-Coding-<versión>.vsix`** (la versión en el nombre) o **[MonitorPases.vsix](https://github.com/rdr-nfq/team-hub/releases/download/monitor-pases/MonitorPases.vsix)**, el mismo fichero con un enlace que no cambia entre versiones.
+2. En VS Code: **Extensiones** (`Ctrl+Shift+X`) → **⋯** (arriba a la derecha) → **Instalar desde VSIX…** → elige el fichero. O en una terminal: `code --install-extension RDR-Coding-<versión>.vsix`.
 3. Pulsa **RDR Coding** en la barra de estado (abajo a la izquierda) o su icono en la barra lateral. Se abre la app en un panel.
 4. La primera vez, **Conectar todo** (GitHub BBVA, Jira y GitHub NFQ). **Jira se abre en Chrome** (Edge si no hay Chrome) desde el plugin: entras con tu usuario de BBVA y la ventana se cierra sola.
 
@@ -102,7 +102,7 @@ Las ramas `release/x.y.z` (configurable) son subidas. La Action de la release ge
 
 **Comparador de .gsp** (`mp/gsp.py`, `/api/gsp` y `/api/dp/gsp`): compara dos versiones apartando, por pasos, espacios y saltos de línea, ids, fechas y versiones generados y el orden de las líneas; lo que queda son los cambios reales. Extensiones y ruido propio en Ajustes (`gsp`).
 
-Mientras el código del DP no está en producción, se recalcula cada vez que cambia el commit de producción; al entrar, se congela con el último cálculo. Si la app lo ve por primera vez ya en producción, lo compara con la release anterior. Las features del DP salen de sus propios commits (con el mapa historia → feature de Jira). En el **Pase**, cada componente lleva el DP de la release que contiene su feature y ese fichero (si no, el de su rama), y se marca *Ya está igual en producción* cuando no hay nada que desplegar. La ficha del DP tiene la caja **Comprobación** (producción, GitHub con enlace a la misma comparación, y Jira por *Fix Version/s*).
+**Producción** es la rama `baseProduccion` (o la fijada para el repo en `basesRepo`); si el repo tiene `master` y `main`, la que está al día (la que contiene a la otra o, si han divergido, la del último commit más reciente), porque la otra suele estar abandonada y compararse con ella saca cambios que ya están desplegados. Mientras el código del DP no está en producción, se recalcula cada vez que cambia el commit (o la rama) de producción; al entrar, se congela con el último cálculo. Si la app lo ve por primera vez ya en producción, lo compara con la release anterior. Las features del DP salen de sus propios commits (con el mapa historia → feature de Jira). En el **Pase**, cada componente lleva el DP de la release que contiene su feature y ese fichero (si no, el de su rama), y se marca *Ya está igual en producción* cuando no hay nada que desplegar. La ficha del DP tiene la caja **Comprobación** (producción, GitHub con enlace a la misma comparación, y Jira por *Fix Version/s*).
 
 **El DP en sí** se busca en el resumen, las anotaciones y, si no, el log de la Action. También se puede poner a mano en la rama.
 
@@ -177,7 +177,7 @@ Lo común (organización, patrones, nombres de proyectos, reglas y `pases-datos`
 python -m unittest discover -s pruebas     # GitHub simulado; Copilot falso con git real (hace falta node y git)
 python monitor.py --demo                   # la app con datos inventados (http://127.0.0.1:8775)
 python build/compilar.py                   # el .exe (en Windows, con pip install pyinstaller)
-cd vscode && node empaquetar.js            # el .vsix (copia el motor a vscode/motor/ y usa npx @vscode/vsce)
+cd vscode && node empaquetar.js            # RDR-Coding-<versión>.vsix y MonitorPases.vsix (copia el motor a vscode/motor/ y usa npx @vscode/vsce)
 node prueba-motor.js && node prueba-extension.js   # el motor como lo arranca el plugin y la extensión con un VS Code simulado
 ```
 
