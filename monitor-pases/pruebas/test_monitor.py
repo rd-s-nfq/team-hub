@@ -136,46 +136,20 @@ class TestGspYDescriptor(unittest.TestCase):
 
 
 class TestRamaProduccion(unittest.TestCase):
-    """Con master y main a la vez, producción es la que está al día (la otra suele estar abandonada)."""
+    """Producción es main (aunque haya una master abandonada); la fijada para el repo manda."""
 
-    def elegir(self, shas, estado, b=None, fechas=("2026-01-01T00:00:00Z", "2026-06-01T00:00:00Z")):
-        from types import SimpleNamespace
+    def elegir(self, shas, b=None):
         from mp import sincro
-        llamadas = []
+        return sincro.Monitor._elegir_base(None, None, "org/repo", shas, b or {"baseProduccion": "master"}, "develop", [])
 
-        class Cli:
-            def get(self, ruta, *a, **k):
-                llamadas.append(ruta)
-                return [{"status": estado, "base_commit": {"commit": {"committer": {"date": fechas[0]}}},
-                         "commits": [{"commit": {"committer": {"date": fechas[1]}}}]}]
-        yo = SimpleNamespace(cache_compare={})
-        claves = []
-        r = sincro.Monitor._elegir_base(yo, Cli(), "org/repo", shas, b or {"baseProduccion": "master"}, "develop", claves)
-        # La segunda vez sale de la caché, sin llamar a GitHub.
-        n = len(llamadas)
-        self.assertEqual(sincro.Monitor._elegir_base(yo, Cli(), "org/repo", shas, b or {"baseProduccion": "master"}, "develop", []), r)
-        self.assertEqual(len(llamadas), n)
-        return r, llamadas
+    def test_main_siempre(self):
+        self.assertEqual(self.elegir({"master": "a", "main": "b", "develop": "c"}), "main")
+        self.assertEqual(self.elegir({"main": "b"}), "main")
 
-    def test_main_al_dia_gana_a_master_abandonada(self):
-        r, ll = self.elegir({"master": "a" * 40, "main": "b" * 40, "develop": "c" * 40}, "ahead")
-        self.assertEqual(r, "main")
-        self.assertEqual(ll, ["repos/org/repo/compare/%s...%s" % ("a" * 40, "b" * 40)])
-
-    def test_master_al_dia_se_queda(self):
-        self.assertEqual(self.elegir({"master": "a" * 40, "main": "b" * 40}, "behind")[0], "master")
-
-    def test_divergidas_la_del_ultimo_commit(self):
-        self.assertEqual(self.elegir({"master": "a" * 40, "main": "b" * 40}, "diverged")[0], "main")
-        self.assertEqual(self.elegir({"master": "a" * 40, "main": "b" * 40}, "diverged",
-                                     fechas=("2026-06-01T00:00:00Z", "2026-01-01T00:00:00Z"))[0], "master")
-
-    def test_una_sola_o_fijada(self):
-        self.assertEqual(self.elegir({"main": "b" * 40}, "ahead")[0], "main")
-        self.assertEqual(self.elegir({"develop": "c" * 40}, "ahead")[0], "develop")
-        r, ll = self.elegir({"master": "a" * 40, "main": "b" * 40}, "ahead",
-                            b={"baseProduccion": "master", "basesRepo": {"org/repo": "master"}})
-        self.assertEqual((r, ll), ("master", []))
+    def test_sin_main_o_fijada(self):
+        self.assertEqual(self.elegir({"master": "a", "develop": "c"}), "master")
+        self.assertEqual(self.elegir({"develop": "c"}), "develop")
+        self.assertEqual(self.elegir({"master": "a", "main": "b"}, {"basesRepo": {"org/repo": "master"}}), "master")
 
 
 class TestNavegador(unittest.TestCase):
@@ -541,14 +515,14 @@ class TestConGitHubSimulado(unittest.TestCase):
         full = "equipo-demo/rdr-objetos-gs"
         repo = self.datos.repos[full]
         rel = repo["ramas"]["release/2.108.0"]
-        master_antes, commits_antes = repo["ramas"]["master"]["sha"], list(rel["commits"])
+        master_antes, commits_antes = repo["ramas"]["main"]["sha"], list(rel["commits"])
         try:
             cfg = Config()
             cfg.actualizar(self.cfg.get())
             mon = Monitor(cfg)
             mon.sincronizar()
             k, info = next((k, v) for k, v in mon.dps_info.items() if v["repo"] == full and v.get("release") == "2.108.0")
-            self.assertEqual(info["frente"], "master")
+            self.assertEqual(info["frente"], "main")
             self.assertEqual(info["frenteSha"], master_antes)
             self.assertTrue(info["comprobadoContenido"] and info["mergeBase"])
             iguales = [f["ruta"] for f in info["ficheros"] if f.get("igualProduccion")]
@@ -567,7 +541,7 @@ class TestConGitHubSimulado(unittest.TestCase):
             ya = [c for c in comps if iguales[0] in c["ficheros"]]
             self.assertTrue(ya and all(c["yaEnProduccion"] and c["com"] == "Ya está igual en producción" for c in ya))
             # Producción avanza: se recalcula frente al nuevo commit de producción.
-            repo["ramas"]["master"]["sha"] = "f" * 40
+            repo["ramas"]["main"]["sha"] = "f" * 40
             self.datos.versiones[(full, "f" * 40)] = self.datos.versiones[(full, master_antes)]
             mon.sincronizar()
             info2 = mon.dps_info[k]
@@ -575,7 +549,7 @@ class TestConGitHubSimulado(unittest.TestCase):
             self.assertFalse(info2["congelado"])
             # La release entra en producción: se congela con lo último calculado.
             rel["commits"] = []
-            repo["ramas"]["master"]["sha"] = "e" * 40
+            repo["ramas"]["main"]["sha"] = "e" * 40
             self.datos.versiones[(full, "e" * 40)] = self.datos.versiones[(full, master_antes)]
             mon.sincronizar()
             info3 = mon.dps_info[k]
@@ -583,7 +557,7 @@ class TestConGitHubSimulado(unittest.TestCase):
             self.assertEqual(info3["frenteSha"], "f" * 40)
             self.assertEqual(len(info3["ficheros"]), len(info["ficheros"]))
         finally:
-            repo["ramas"]["master"]["sha"], rel["commits"] = master_antes, commits_antes
+            repo["ramas"]["main"]["sha"], rel["commits"] = master_antes, commits_antes
             os.environ["MONITOR_PASES_DIR"] = antes_env
             shutil.rmtree(dir_, ignore_errors=True)
 
@@ -814,7 +788,7 @@ class TestConGitHubSimulado(unittest.TestCase):
         prs = self.app.rutas("GET", "/api/repo/prs", {"repo": repo, "estado": "all"}, {})["prs"]
         pr = self.app.rutas("GET", "/api/repo/pr", {"repo": repo, "n": prs[0]["numero"]}, {})
         self.assertTrue(pr["ficheros"] and pr["hilo"])
-        cmp_ = self.app.rutas("GET", "/api/repo/comparar", {"repo": repo, "base": "master", "head": "release/2.108.0"}, {})
+        cmp_ = self.app.rutas("GET", "/api/repo/comparar", {"repo": repo, "base": "main", "head": "release/2.108.0"}, {})
         self.assertTrue(cmp_["ficheros"])
 
     def test_tokens_no_llegan_a_la_pagina(self):

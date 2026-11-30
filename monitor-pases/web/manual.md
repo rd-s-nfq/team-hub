@@ -48,7 +48,7 @@ La app lo deduce sola, en este orden:
 ### Qué se ve en cada rama
 - **Repo** y **nombre de la rama**, con su PR si lo tiene.
 - **Último commit**: mensaje, autor y cuándo. Pulsa el mensaje para ver sus cambios.
-- **Fuera de producción**: cuántos commits tiene que no están en `master` y cuántos le faltan de `master`. *Ya en master* = ya está en producción.
+- **Fuera de producción**: cuántos commits tiene que no están en `main` y cuántos le faltan de `main`. *Ya en main* = ya está en producción.
 - **Action y DP**: cómo acabó la última ejecución y el DP que generó. Pulsa el DP para ver sus componentes y cambios.
 - **Comp.**: cuántos componentes toca.
 
@@ -67,7 +67,7 @@ Pulsa una fila para abrir el panel de la derecha. Tiene:
 - sus commits y sus ejecuciones de Actions.
 
 Botones del panel:
-- *Ver las diferencias con master*.
+- *Ver las diferencias con main*.
 - *Código*.
 - *Preguntar a Copilot* y *Modificar con Copilot*.
 - *GitHub* y *PR*.
@@ -131,7 +131,7 @@ Todos los commits de todos los repositorios, por días. En cada uno:
 
 Al pulsar un commit ves sus **diferencias** fichero a fichero, unificadas o lado a lado, y puedes abrir el fichero entero antes o después del cambio.
 
-*Incluir los que solo están en producción* añade los commits de `master`.
+*Incluir los que solo están en producción* añade los commits de `main`.
 
 ## DPs {#dps}
 
@@ -147,7 +147,7 @@ Pulsa un DP para ver todos sus componentes (con buscador y filtro por tipo) y su
 En la lista, dos avisos te dicen qué DPs mirar: **pisaría cambios de producción** (en rojo) y **producción va por delante**.
 
 ### Cómo se calcula lo que trae (frente a producción)
-1. Se compara el commit del DP con **producción**, como la comparación de GitHub. Si el repositorio tiene `master` y `main`, producción es **la que está al día**: la otra suele estar abandonada. La ficha del DP dice con qué rama y commit se ha comparado, con un enlace a la misma comparación en GitHub.
+1. Se compara el commit del DP con **producción**, como la comparación de GitHub. Producción es siempre **`main`** (aunque el repositorio tenga también una `master` antigua). La ficha del DP dice con qué rama y commit se ha comparado, con un enlace a la misma comparación en GitHub.
 2. Se mira el **contenido**: un fichero del DP que ya es **idéntico** al de producción no cuenta. Es lo que pasa cuando entró por otro lado: una release anterior con *squash*, un *cherry-pick* o un hotfix.
 3. Se mira **al revés**: lo que producción tiene y el DP no lleva (un hotfix que no se ha bajado a la release).
 4. Mientras la release **no está en producción**, se recalcula cada vez que producción cambia. Cuando entra, se **congela** con el último cálculo. Si la app ve el DP por primera vez con la release ya en producción, lo compara con la release anterior.

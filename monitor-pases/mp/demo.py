@@ -313,7 +313,7 @@ class Datos:
         }
         def hacer(repo, fuente, tipo, feats, rnd, rel=("2.107.0", "2.108.0"), uuaa="KYTL0000", autores=AUTORES):
             full = "%s/%s" % (ORG, repo)
-            master_sha = _sha(full, "master", 1)
+            master_sha = _sha(full, "main", 1)
             base_commits = []
             for i in range(rnd.randint(4, 9)):
                 d = rnd.randint(0, 40)
@@ -330,7 +330,7 @@ class Datos:
                 cfgv = nueva
             base_vers = {"config/entornos.yml": cfgv}
             self.versiones[(full, master_sha)] = base_vers
-            ramas = {"master": {"sha": master_sha, "commits": [], "files": [], "behind": 0, "base": True},
+            ramas = {"main": {"sha": master_sha, "commits": [], "files": [], "behind": 0, "base": True},
                      "develop": {"sha": _sha(full, "develop"), "commits": [], "files": [], "behind": 3}}
             prs, runs = [], []
             for feat, (slug, _) in {**PROYECTOS, **PROYECTOS_EXTRA}.items():
@@ -399,7 +399,7 @@ class Datos:
                                 "state": "closed" if estado_pr == "merged" else "open",
                                 "merged_at": cuando(2) if estado_pr == "merged" else None, "draft": rnd.random() < 0.2,
                                 "html_url": "https://demo.invalid/%s/pull/%d" % (full, pr_n[0]),
-                                "head": {"ref": nombre}, "base": {"ref": "master"}, "updated_at": cuando(1)})
+                                "head": {"ref": nombre}, "base": {"ref": "main"}, "updated_at": cuando(1)})
                     pr_n[0] += 1
                 # Actions
                 if fuente and commits:
@@ -469,7 +469,7 @@ class Datos:
                     _objetos_gs(base_vers, self.versiones[(full, padre)], ramas["release/" + rel[1]]["files"], vivos, rel[1], hoy)
                 prs.append({"number": pr_n[0], "title": "Release " + rel[1], "state": "open", "merged_at": None, "draft": False,
                             "html_url": "https://demo.invalid/%s/pull/%d" % (full, pr_n[0]), "head": {"ref": "release/" + rel[1]},
-                            "base": {"ref": "master"}, "updated_at": cuando(0, 3)})
+                            "base": {"ref": "main"}, "updated_at": cuando(0, 3)})
                 pr_n[0] += 1
                 runs.append(self._run(full, "release/" + rel[1], padre, "Release " + rel[1], fuente, cuando(0, 4), rnd, dp_n, run_id, job_id))
             for k, pr in enumerate(prs):  # lo que falta para ver los PRs como en GitHub
@@ -697,7 +697,7 @@ class _H(BaseHTTPRequestHandler):
             cab = r["ramas"].get(pr["head"]["ref"]) or {"sha": "0" * 40, "commits": [], "files": []}
             sub_ = m.group(2)
             if sub_ is None:
-                j = dict(pr, head=dict(pr["head"], sha=cab["sha"]), base=dict(pr["base"], sha=r["ramas"]["master"]["sha"]),
+                j = dict(pr, head=dict(pr["head"], sha=cab["sha"]), base=dict(pr["base"], sha=r["ramas"]["main"]["sha"]),
                          additions=sum(f["additions"] for f in cab["files"]), deletions=sum(f["deletions"] for f in cab["files"]),
                          changed_files=len(cab["files"]), commits=len(cab["commits"]),
                          merged_by={"login": "ana-ruiz"} if pr.get("merged_at") else None)
@@ -719,7 +719,7 @@ class _H(BaseHTTPRequestHandler):
                                      "body": "Ojo con este cambio: revisa el redondeo.",
                                      "diff_hunk": "\n".join((f0.get("patch") or "").split("\n")[:5])}] if f0 else [])
         if resto == "/tags":
-            return self._json(200, [{"name": "v" + r["rel"][0], "commit": {"sha": r["ramas"]["master"]["sha"]}}])
+            return self._json(200, [{"name": "v" + r["rel"][0], "commit": {"sha": r["ramas"]["main"]["sha"]}}])
         m = re.match(r"^/git/trees/([0-9a-f]+)$", resto)
         if m:
             v = d.versiones.get((full, m.group(1))) or {}
@@ -733,7 +733,7 @@ class _H(BaseHTTPRequestHandler):
             return self._json(200, {"sha": m.group(1), "tree": arbol, "truncated": False})
         if resto.startswith("/commits/") and "vnd.github.sha" in (self.headers.get("Accept") or ""):
             ref = urllib.parse.unquote(resto[len("/commits/"):])
-            sha = (r["ramas"].get(ref) or {}).get("sha") or ({"v" + r["rel"][0]: r["ramas"]["master"]["sha"]}.get(ref)) or ref
+            sha = (r["ramas"].get(ref) or {}).get("sha") or ({"v" + r["rel"][0]: r["ramas"]["main"]["sha"]}.get(ref)) or ref
             texto = sha.encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/plain")
@@ -747,9 +747,9 @@ class _H(BaseHTTPRequestHandler):
             trozo, extra = self._paginar(lista, q, p)
             return self._json(200, {"total_count": len(lista), "workflow_runs": trozo}, extra)
         if resto == "/commits":
-            ref = q.get("sha", "master")
+            ref = q.get("sha", "main")
             rama = r["ramas"].get(ref)
-            cs = r["base_commits"] + ([] if ref == "master" or not rama else rama["commits"])
+            cs = r["base_commits"] + ([] if ref == "main" or not rama else rama["commits"])
             if q.get("path"):
                 cs = [c for c in cs if any(f["filename"] == q["path"] for f in c.get("files") or [])]
             cs = sorted(cs, key=lambda c: c["fecha"], reverse=True)
@@ -771,7 +771,7 @@ class _H(BaseHTTPRequestHandler):
         m = re.match(r"^/compare/([0-9a-f]+)\.\.\.([0-9a-f]+)$", resto)
         if m:
             base, cab = m.group(1), m.group(2)
-            master = r["ramas"]["master"]["sha"]
+            master = r["ramas"]["main"]["sha"]
             if cab == master and base != master:  # al revés: lo que producción tiene y la rama no
                 rama = next((b for b in r["ramas"].values() if b["sha"] == base), None)
                 if rama is None:

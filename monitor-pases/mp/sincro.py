@@ -484,43 +484,13 @@ class Monitor:
         return info, salida, usadas_compare, usadas_runs
 
     def _elegir_base(self, cli, full, shas, b, por_defecto, claves):
-        """La rama de producción del repositorio. La fijada para el repo (basesRepo) manda; si no, de la
-        configurada (baseProduccion), master y main, la más al día: un repo con las dos suele tener una
-        abandonada (p. ej. master tras pasar a main) y compararse con ella saca cambios que ya están en
-        producción. La que contiene a la otra gana; si han divergido, la del último commit más reciente."""
-        fija = (b.get("basesRepo") or {}).get(full)
-        if fija and fija in shas:
-            return fija
-        cands = [c for c in dict.fromkeys([b.get("baseProduccion") or "master", "master", "main"]) if c in shas]
-        if not cands:
-            return por_defecto if por_defecto in shas else None
-        elegida = cands[0]
-        for otra in cands[1:]:
-            if shas[otra] == shas[elegida]:
-                continue
-            clave = "%s|bases|%s|%s" % (full, shas[elegida], shas[otra])
-            claves.append(clave)
-            gana = self.cache_compare.get(clave)
-            if gana not in ("a", "b"):
-                try:
-                    d = cli.get("repos/%s/compare/%s...%s" % (full, shas[elegida], shas[otra]), etag=False)[0] or {}
-                except ErrorCuota:
-                    raise
-                except ErrorGHE:
-                    continue
-                est = d.get("status")
-                if est == "ahead":
-                    gana = "b"
-                elif est == "diverged":
-                    fa = (((d.get("base_commit") or {}).get("commit") or {}).get("committer") or {}).get("date") or ""
-                    fb = ((((d.get("commits") or [{}])[-1]).get("commit") or {}).get("committer") or {}).get("date") or ""
-                    gana = "b" if fb > fa else "a"
-                else:
-                    gana = "a"
-                self.cache_compare[clave] = gana
-            if gana == "b":
-                elegida = otra
-        return elegida
+        """La rama de producción del repositorio: la fijada para el repo (basesRepo) o main, que en los repos
+        del equipo es siempre la principal. Solo si un repo no tiene main: baseProduccion o su rama por defecto.
+        (Antes se elegía master si existía, aunque estuviera abandonada: el DP salía con cambios de más.)"""
+        for c in ((b.get("basesRepo") or {}).get(full), "main", b.get("baseProduccion"), por_defecto):
+            if c and c in shas:
+                return c
+        return None
 
     def _rama(self, cli, cfg, full, url_repo, n, sha, base, base_sha, pr, runs, usadas_compare, usadas_runs):
         b = cfg["bbva"]

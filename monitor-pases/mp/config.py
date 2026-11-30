@@ -36,7 +36,7 @@ POR_DEFECTO = {
         "soloRamasDeProyecto": False,
         "maxRamasSinCodigo": 40,
         "patronIntegracion": r"^(develop|development|dev|integration|integracion|qa|uat|pre|preprod|staging|test)(/|$)",
-        "baseProduccion": "master",
+        "baseProduccion": "main",
         "basesRepo": {},
         "patronRelease": r"^release/v?(?P<version>\d+(?:\.\d+)+)",
         "patronDP": r"DP-KYTL-[A-Z0-9_-]+",

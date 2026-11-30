@@ -6,7 +6,7 @@
   ],
   "filtroRepos": "props.uuaa:KYTL0000",
   "patronRama": "CIBRDR-\\d+",
-  "baseProduccion": "master",
+  "baseProduccion": "main",
   "patronDP": "DP-KYTL-[A-Z0-9_-]+",
   "patronRelease": "^release/v?(?P<version>\\d+(?:\\.\\d+)+)"
  },

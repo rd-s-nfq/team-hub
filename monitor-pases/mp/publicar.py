@@ -26,7 +26,7 @@ def _ahora():
 # 2: los componentes salen del package descriptor (si el repositorio tiene uno). Un DP publicado con un
 # cálculo anterior se vuelve a publicar una vez (antes salían ficheros que el DP no instala).
 CALCULO = 5  # 3: el descriptor se lee en UTF-16/cp1252, con DTD o entidades; 4: solo cuenta su sección <Tasks>;
-#            5: frente a la rama de producción al día (si el repo tiene master y main)
+#            5: frente a main (antes, master si existía)
 
 
 def documento(info, cfg, usuario):
