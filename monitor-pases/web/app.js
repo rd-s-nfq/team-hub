@@ -436,7 +436,9 @@ function construirPase(fecha, prop, borr) {
       nombre: borr.nombres[p.feature] ?? p.nombre,
       componentes: [...p.componentes, ...(borr.extra[p.feature] || [])].map((c) => ({ ...c, ...(borr.comps[c.id] || {}) }))
         .filter((c) => c.incluir !== false && String(c.nom || "").trim()),
-      dps: p.dps,
+      dps: [...p.dps, ...(borr.extra[p.feature] || []).filter((c) => c.desdeDp && c.incluir !== false)
+        .map((c) => ({ cod: c.cod, repo: c.repo, rama: c.rama }))]
+        .filter((d, i, a) => a.findIndex((x) => x.cod === d.cod && x.repo === d.repo) === i),
     })),
   };
 }
@@ -497,7 +499,11 @@ function VistaPase({ estado, aviso, preseleccion, limpiarPreseleccion }) {
   const [cargando, setCargando] = useState(false);
   const [exportar, setExportar] = useState(false);
   const [pases, setPases] = useState(null);
+  const [todosDps, setTodosDps] = useState([]);
+  const [dpPedido, setDpPedido] = useState({}); // feature -> código que se está escribiendo
+  const [trayendo, setTrayendo] = useState("");
   const setFecha = (f) => { setFechaRaw(f); ponerLS("mp-fecha-pase", f); };
+  useEffect(() => { api("dps").then((r) => setTodosDps(r.dps || []), () => {}); }, [estado.sincro?.fin]);
   const cargarPases = () => api("pases").then(setPases, () => {});
   useEffect(() => { cargarPases(); }, []);
   useEffect(() => {
@@ -528,6 +534,25 @@ function VistaPase({ estado, aviso, preseleccion, limpiarPreseleccion }) {
   const cambiarExtra = (f, id, cambio) => setBorr((b) => ({ ...b, extra: { ...b.extra, [f]: (b.extra[f] || []).map((c) => (c.id === id ? { ...c, ...cambio } : c)) } }));
   const quitarExtra = (f, id) => setBorr((b) => ({ ...b, extra: { ...b.extra, [f]: (b.extra[f] || []).filter((c) => c.id !== id) } }));
   const anadirExtra = (f) => setBorr((b) => ({ ...b, extra: { ...b.extra, [f]: [...(b.extra[f] || []), { id: "m-" + Date.now(), nom: "", tipo: "", subida: "", cod: "", resp: "", us: "", com: "", repo: "", rama: "", commit: "", manual: true }] } }));
+  // Un DP concreto (su código es el mismo en todos los repos que instala): sus componentes entran en el proyecto.
+  const anadirDp = async (f) => {
+    const cod = String(dpPedido[f] || "").trim().toUpperCase();
+    if (!cod) return;
+    const de = todosDps.filter((d) => String(d.cod).toUpperCase() === cod);
+    if (!de.length) return aviso(`No hay ningún DP ${cod} en los repositorios sincronizados.`, "mal");
+    setTrayendo(f);
+    try {
+      const detalles = await Promise.all(de.map((d) => api(`dp?repo=${encodeURIComponent(d.repo)}&cod=${encodeURIComponent(d.cod)}`)));
+      const ya = new Set([...(prop.find((p) => p.feature === f)?.componentes || []), ...(borr.extra[f] || [])].map((c) => `${c.cod}|${c.repo}|${c.nom}`));
+      const nuevos = detalles.flatMap((i) => (i.componentes || []).map((c) => ({
+        id: `dp-${i.repo}-${i.cod}-${c.clave}`, nom: c.nombre, tipo: c.tipo, subida: c.subida, cod: i.cod, resp: "", us: "", com: "",
+        repo: i.repo, rama: i.rama, commit: (i.sha || "").slice(0, 7), manual: true, desdeDp: i.cod,
+      }))).filter((c) => !ya.has(`${c.cod}|${c.repo}|${c.nom}`));
+      setBorr((b) => ({ ...b, extra: { ...b.extra, [f]: [...(b.extra[f] || []), ...nuevos] } }));
+      setDpPedido((x) => ({ ...x, [f]: "" }));
+      aviso(nuevos.length ? `${cod}: ${plural(nuevos.length, "componente añadido", "componentes añadidos")} al proyecto.` : `${cod} no trae componentes nuevos para este proyecto.`, nuevos.length ? "ok" : undefined);
+    } catch (e) { aviso(e.message, "mal"); } finally { setTrayendo(""); }
+  };
   const toggleFeature = (f, on) => setBorr((b) => ({ ...b, features: on ? uniq([...b.features, f]) : b.features.filter((x) => x !== f) }));
   const pase = construirPase(fecha, prop, borr);
   const nComp = pase.proyectos.reduce((a, p) => a + p.componentes.length, 0);
@@ -546,13 +571,14 @@ function VistaPase({ estado, aviso, preseleccion, limpiarPreseleccion }) {
       <td><input class="inp mono" value=${v.cod} onInput=${set("cod")} list=${"dl-dp-" + p.feature} aria-label="DP" placeholder="DP-KYTL-…" style="width:150px" />
         ${!manual && c.dpDe ? html`<br /><span class="tenue" style="font-size:11.5px">${c.dpDe.startsWith("release") ? "DP de la " + c.dpDe : "DP de su rama"}</span>` : ""}</td>
       <td><input class="inp" value=${v.resp} onInput=${set("resp")} aria-label="Responsable" style="width:120px" /></td>
-      <td class="origen">${manual ? html`<span class="tenue">A mano</span>` : html`<b>${corto(c.repo)}</b><br /><span class="mono" title=${(c.ficheros || []).join("\n")}><${Rama} nombre=${c.rama} /></span>${c.com ? html`<br /><span class=${"chip " + (c.yaEnProduccion ? "chip-borde" : "chip-mal")}>${c.com}</span>` : ""}`}</td>
+      <td class="origen">${manual ? (c.desdeDp ? html`<b>${corto(c.repo)}</b><br /><span class="chip chip-borde">${c.desdeDp} traído a mano</span>` : html`<span class="tenue">A mano</span>`) : html`<b>${corto(c.repo)}</b><br /><span class="mono" title=${(c.ficheros || []).join("\n")}><${Rama} nombre=${c.rama} /></span>${c.com ? html`<br /><span class=${"chip " + (c.yaEnProduccion ? "chip-borde" : "chip-mal")}>${c.com}</span>` : ""}`}</td>
     </tr>`;
   };
 
   return html`<div class="contenido">
     <div class="titulo-vista"><h1>Pase</h1><p>Elige los proyectos; la app propone los componentes de sus ramas que aún no están en producción, con el DP de cada rama.</p></div>
     <datalist id="dl-tipos">${uniq([...(estado.tipos || []), ...prop.flatMap((p) => p.componentes.map((c) => c.tipo))]).filter(Boolean).map((t) => html`<option value=${t} />`)}</datalist>
+    <datalist id="dl-todos-dps">${uniq(todosDps.map((d) => d.cod)).map((c) => html`<option value=${c} />`)}</datalist>
     <datalist id="dl-subidas">${uniq([...(estado.subidas || []), ...prop.flatMap((p) => p.componentes.map((c) => c.subida))]).filter(Boolean).map((t) => html`<option value=${t} />`)}</datalist>
     <div class="pase">
       <div style="display:grid;gap:16px">
@@ -581,12 +607,18 @@ function VistaPase({ estado, aviso, preseleccion, limpiarPreseleccion }) {
         ${prop.map((p) => html`<section class="caja proy-pase" key=${p.feature}>
           <div class="grupo-cab">
             <span class="barra" style=${{ background: colorDe(p.feature) }} />
-            <span class="mono" style="font-weight:700">${p.feature}</span>
+            <span class="mono" style="font-weight:700;white-space:nowrap">${p.feature}</span>
             <label class="sr" for=${"np-" + p.feature}>Nombre del proyecto en el pase</label>
             <input id=${"np-" + p.feature} class="inp nombre-proy" value=${borr.nombres[p.feature] ?? p.nombre} placeholder="Nombre del proyecto"
               onInput=${(e) => setBorr((b) => ({ ...b, nombres: { ...b.nombres, [p.feature]: e.target.value } }))} />
             <span class="resumen">${plural(p.componentes.length, "componente propuesto", "componentes propuestos")}</span>
-            <div class="acc"><button class="btn btn-s" onClick=${() => anadirExtra(p.feature)}><${Icono} n="mas" /> Componente a mano</button></div>
+            <div class="acc">
+              <label class="sr" for=${"dp-" + p.feature}>Añadir un DP concreto a ${p.feature}</label>
+              <input id=${"dp-" + p.feature} class="inp mono" list="dl-todos-dps" placeholder="DP-KYTL-…" style="width:150px" value=${dpPedido[p.feature] || ""}
+                onInput=${(e) => setDpPedido((x) => ({ ...x, [p.feature]: e.target.value }))} onKeyDown=${(e) => e.key === "Enter" && anadirDp(p.feature)} />
+              <button class="btn btn-s" disabled=${!String(dpPedido[p.feature] || "").trim() || trayendo === p.feature} onClick=${() => anadirDp(p.feature)}><${Icono} n="mas" /> ${trayendo === p.feature ? "Trayendo…" : "Añadir DP"}</button>
+              <button class="btn btn-s" onClick=${() => anadirExtra(p.feature)}><${Icono} n="mas" /> Componente a mano</button>
+            </div>
           </div>
           <datalist id=${"dl-dp-" + p.feature}>${uniq(p.dps.map((d) => d.cod)).map((c) => html`<option value=${c} />`)}</datalist>
           ${p.componentes.length || (borr.extra[p.feature] || []).length ? html`<div style="overflow-x:auto"><table class="tabla tabla-pase">

@@ -229,7 +229,9 @@ Prepara el `.json` del pase.
 1. Elige la fecha y los proyectos (o llega desde *Preparar pase* de un proyecto).
 2. La app propone los componentes de las ramas pendientes de producción, con su DP, tipo y subida.
 3. Revisa y ajusta: quita componentes, cambia nombres, añade alguno a mano.
-4. **Guardar** lo deja en tu equipo; **Subir** lo manda a `rdr-nfq/pases-datos`. Antes de subir ves exactamente lo que sale.
+4. **Añadir DP**: escribe el código de un DP concreto (DP-KYTL-…) en la cabecera del proyecto y entran sus componentes (los que instala según su package descriptor), con ese DP. Sirve para DPs que no salen solos de las ramas del proyecto.
+5. **Guardar** lo deja en tu equipo; **Guardar y compartir con la web** lo manda a `rdr-nfq/pases-datos`. Antes ves exactamente lo que sale.
+6. En la web, en **Pases Calendados → Traer de RDR Coding**, ese pase aparece para la misma fecha: eliges qué componentes entran y en qué proyecto. Desde ahí también se puede traer cualquier DP que la app haya compartido, por su código.
 
 ## Ajustes {#ajustes}
 

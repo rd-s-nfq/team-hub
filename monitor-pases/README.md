@@ -63,7 +63,7 @@ La app pide a GitHub las propiedades personalizadas de esos repos (UUAA y las de
 | **DPs** | Los DPs agrupados por release. De cada uno: sus **componentes** (tipo y subida), sus features y sus **modificaciones**, es decir, lo que trae frente a producción, fichero a fichero. Y si ya está en `pases-datos`. |
 | **Repos** | Como la web de GitHub. **Código:** árbol de ficheros, buscador de ficheros (tecla `t`) y README en cualquier rama, etiqueta o commit. **Commits:** historial de la rama o de un fichero. **Pull requests:** conversación, revisiones, comentarios en el código, commits y ficheros. **Comparar:** dos referencias. |
 | **Copilot** | Asistente de consulta y de modificación (ver abajo). |
-| **Pase** | Propone los componentes de las ramas pendientes de producción con su DP. Revisas el .json y lo guardas o lo subes. |
+| **Pase** | Propone los componentes de las ramas pendientes de producción con su DP; **Añadir DP** mete los componentes de un DP concreto. Revisas el .json y lo guardas o lo compartes con la web, que lo trae en *Pases Calendados → Traer de RDR Coding* (backend `apps-script/pases/RdrCoding_Pases.gs`, propiedad `PASES_DATOS_TOKEN`). |
 | **Ajustes** | Sesiones, conexión, patrones de ramas, releases y DPs, nombres de proyectos, reglas de componentes, `pases-datos` y Copilot. |
 
 ### Manual y ayuda (tecla `F1`)

@@ -5,6 +5,7 @@ import { ThemeProvider, TemaDeCuenta } from "@/lib/theme";
 import LoadingScreen from "./LoadingScreen";
 import AuthGate, { useAuth } from "./AuthGate";
 import Header from "./Header";
+import GuardaConsulta from "./GuardaConsulta";
 
 /* Tema recordado por cuenta (dentro de la sesión y de los enlaces). */
 function SincronizarTema() {
@@ -42,7 +43,7 @@ export default function AppFrame({ children }) {
           <SincronizarTema />
           <div className="relative isolate min-h-dvh w-full">
             <Header />
-            {children}
+            <GuardaConsulta>{children}</GuardaConsulta>
             {/* Co-branding NFQ (regla nº5 CLAUDE.md: presente y menor que BBVA).
                 Al final de la página, sin tapar contenido. */}
             <footer className="mx-auto flex w-full max-w-[1376px] items-center gap-2.5 px-4 pb-5 pt-2 text-[13px] text-sand/75 sm:px-8">

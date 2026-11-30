@@ -63,7 +63,7 @@ function _correoRemitente() {
 function _correoEnviar(destinos, asunto, texto, html, o) {
   o = o || {};
   const lista = [];
-  [].concat(destinos || []).join(',').split(',').forEach(function (d) {
+  _hubConCorreo(destinos).forEach(function (d) {
     d = String(d).trim();
     if (d && lista.map(function (x) { return x.toLowerCase(); }).indexOf(d.toLowerCase()) < 0) lista.push(d);
   });
@@ -83,6 +83,42 @@ function _correoEnviar(destinos, asunto, texto, html, o) {
   });
   if (r.fallidos.length) Logger.log('Correo «' + asunto + '»: NO enviado a ' + r.fallidos.join(' | '));
   return r;
+}
+
+/* «Sin correos» (Gestión de equipo → equipo.json, campo sinCorreos): a esas
+   personas no les llega ningún correo del hub, por ninguna de sus direcciones
+   (email y emailBBVA). El resto de la web les funciona igual. Si equipo.json
+   no se puede leer, no se filtra nada (mejor un correo de más que ninguno). */
+const HUB_EQUIPO_JSON_URL = 'https://raw.githubusercontent.com/rdr-nfq/team-hub/main/beyond-the-grid/public/equipo/equipo.json';
+
+function _hubSinCorreos() {
+  const cache = CacheService.getScriptCache();
+  const g = cache.get('hub:sinCorreos');
+  if (g !== null) { try { return JSON.parse(g); } catch (_) {} }
+  let out = [];
+  try {
+    const r = UrlFetchApp.fetch(HUB_EQUIPO_JSON_URL, { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) return [];
+    const miembros = (JSON.parse(r.getContentText()).team) || [];
+    miembros.forEach(function (m) {
+      if (m && m.sinCorreos === true) [m.email, m.emailBBVA].forEach(function (e) { if (e) out.push(String(e).trim().toLowerCase()); });
+    });
+  } catch (e) { Logger.log('Sin correos: no se pudo leer equipo.json (' + e + '); no se filtra.'); return []; }
+  try { cache.put('hub:sinCorreos', JSON.stringify(out), 600); } catch (_) {}
+  return out;
+}
+
+/** Los destinos (dirección, lista separada por comas o array) sin los de «Sin correos». → array */
+function _hubConCorreo(destinos) {
+  const fuera = _hubSinCorreos();
+  const out = [];
+  [].concat(destinos || []).join(',').split(',').forEach(function (d) {
+    d = String(d).trim();
+    if (!d) return;
+    if (fuera.indexOf(d.toLowerCase()) >= 0) { Logger.log('Sin correos: no se envía a ' + d); return; }
+    out.push(d);
+  });
+  return out;
 }
 
 function _correoUno(to, asunto, texto, html, o, desde) {

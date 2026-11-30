@@ -18,8 +18,9 @@ const ETIQUETA = "ml-1.5 inline-block rounded-full border border-current px-1.5 
  * Lo que no navega dentro del hub lo dice en la propia baldosa: icono de
  * copiar (y «Enlace copiado» al pulsar) o «Otra pestaña».
  * `arriba` alinea el contenido arriba (parejas cuya descripción puede partirse).
+ * `cerrada`: se ve, pero sin acceso (rol «Solo consulta» en Equipo y Proyectos).
  */
-export default function Baldosa({ item, sec, grande, suave, arriba }) {
+export default function Baldosa({ item, sec, grande, suave, arriba, cerrada }) {
   const { getUrl, copyLink } = useLinks();
   const [copiado, setCopiado] = useState(false);
   const reloj = useRef(0);
@@ -32,8 +33,8 @@ export default function Baldosa({ item, sec, grande, suave, arriba }) {
   };
 
   const url = item.abrir ? getUrl(item.abrir) : null;
-  const bloqueada = !item.ruta && !item.copiar && !url;
-  const cls = `hub-tile ${CLASE[sec]}${suave ? " hub-suave" : ""} flex w-full ${arriba ? "items-start" : "items-center"} gap-3.5 rounded-xl text-left text-sand ${grande ? "min-h-[68px] px-4 py-3" : "min-h-[54px] px-3 py-2"} ${FOCO}`;
+  const bloqueada = cerrada || (!item.ruta && !item.copiar && !url);
+  const cls = `hub-tile ${CLASE[sec]}${suave ? " hub-suave" : ""}${cerrada ? " hub-cerrada" : ""} flex w-full ${arriba ? "items-start" : "items-center"} gap-3.5 rounded-xl text-left text-sand ${grande ? "min-h-[68px] px-4 py-3" : "min-h-[54px] px-3 py-2"} ${FOCO}`;
   const cuerpo = (
     <>
       <span className={`hub-placa ${CLASE[sec]} grid shrink-0 place-items-center ${grande ? "h-11 w-11 rounded-[10px]" : "h-[34px] w-[34px] rounded-lg"}`}>
@@ -50,12 +51,14 @@ export default function Baldosa({ item, sec, grande, suave, arriba }) {
             {copiado ? "Enlace copiado" : item.desc}
           </span>
         )}
-        {bloqueada && <span className="sr-only">{item.pronto ? "Todavía no está disponible" : "Este enlace aún no está configurado"}</span>}
+        {bloqueada && <span className="sr-only">{cerrada ? "Sin acceso: tu perfil es de solo consulta" : item.pronto ? "Todavía no está disponible" : "Este enlace aún no está configurado"}</span>}
       </span>
-      {item.copiar && <IconoBBVA nombre="copy" size={18} className="shrink-0 self-center opacity-80" />}
+      {cerrada ? <IconoBBVA nombre="block" size={18} className="shrink-0 self-center opacity-80" />
+        : item.copiar && <IconoBBVA nombre="copy" size={18} className="shrink-0 self-center opacity-80" />}
     </>
   );
 
+  if (cerrada) return <div aria-disabled="true" title="Tu perfil es de solo consulta: solo tienes acceso a Formación" className={cls}>{cuerpo}</div>;
   if (item.ruta) return <Link href={item.ruta} className={cls}>{cuerpo}</Link>;
   if (item.copiar) return <button type="button" onClick={copiar} className={cls}>{cuerpo}</button>;
   if (url) return <a href={url} target="_blank" rel="noopener noreferrer" className={cls}>{cuerpo}</a>;

@@ -21,7 +21,7 @@ la URL (`lib/links.js`).
 | `formaciones/` | `Codigo_Formaciones.gs` (certificados de Drive → hoja → progreso) | `formaciones` | `/formacion/equipo`, progreso de cada uno | `formacionesBackend` |
 | `guardias/` | `Codigo_Guardias.gs` | `guardias` | `/guardias`, `/guardias-gestion` | `guardiasBackend` |
 | `ofertas/` | `Codigo_Ofertas.gs` | `ofertas` | `/ofertas` | `ofertasBackend` |
-| `pases/` | `Codigo_Pases.gs`, `Avisos_Pases.gs` | `pases` | `/pases` | `pasesBackend` |
+| `pases/` | `Codigo_Pases.gs`, `Avisos_Pases.gs`, `RdrCoding_Pases.gs` | `pases` | `/pases` | `pasesBackend` |
 | `preferencias/` | `Codigo_Preferencias.gs` (tema claro/oscuro recordado por cuenta) | `preferencias` | todas (botón de tema de la cabecera) | `preferenciasBackend` |
 | `retrospectiva/` | `Codigo_Retrospectiva.gs` | `retro` | `/retro` | `retroBackend` |
 | `seguimiento/` | `Codigo_Seguimiento.gs` | `seguimiento` | `/seguimiento` | `seguimientoBackend` |
@@ -56,6 +56,7 @@ Seguimiento, ofertas y timereport (evidencias) trabajan con carpetas de Drive
 | Propiedad | App | |
 |---|---|---|
 | `GITHUB_TOKEN`, `CLAVE_EQUIPO` | equipo | **Obligatorias** para guardar en Gestión de equipo (token fine-grained de rdr-nfq/team-hub, Contents: Read and write) |
+| `PASES_DATOS_TOKEN` | pases | Para «Traer de RDR Coding» en Pases Calendados: token fine-grained de rdr-nfq/**pases-datos**, Contents: **Read-only** (ver `pases/RdrCoding_Pases.gs`) |
 | `vac:campanas` | vacaciones | Formularios de Navidad/Verano (los gestiona la web; se copian del proyecto antiguo) |
 | `FIRMANTES_LATAM` | ofertas | Firmantes añadidos desde la web |
 | `EVIDENCIAS_FOLDER_ID` | timereport | Opcional (último recurso; normalmente sale de `links.json`) |

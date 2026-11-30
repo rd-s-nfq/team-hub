@@ -5,7 +5,7 @@ import { Link } from "next-view-transitions";
 import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthGate";
 import { useTheme } from "@/lib/theme";
-import { seccionDe, GESTION } from "@/lib/seccion";
+import { bloqueada, seccionDe, GESTION } from "@/lib/seccion";
 import IconoBBVA from "@/components/iconosBBVA";
 
 const PILL =
@@ -21,12 +21,12 @@ const PILL =
  * --cabecera para que las páginas dejen su hueco (.pt-cabecera, .top-cabecera).
  */
 export default function Header() {
-  const { email, isCoordinador, logout } = useAuth();
+  const { email, isCoordinador, soloConsulta, logout } = useAuth();
   const { theme, toggle } = useTheme();
   const pathname = usePathname();
   const actual = seccionDe(pathname);
   const enGestion = (pathname || "").replace(/\/+$/, "") === "/gestion" || actual?.seccion.id === "gestion";
-  const pestanas = actual && (!actual.seccion.coordinacion || isCoordinador)
+  const pestanas = actual && (!actual.seccion.coordinacion || isCoordinador) && !bloqueada(actual.seccion.id, soloConsulta)
     ? actual.seccion.paginas.filter((pg) => !pg.soloActiva || pg === actual.pagina)
     : null;
   const textoTema = theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro";

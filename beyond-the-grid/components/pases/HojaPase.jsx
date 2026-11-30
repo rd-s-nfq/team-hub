@@ -8,7 +8,7 @@ import { nombresCortos } from "@/components/vacaciones/vistaUsuario";
 import { RE_ID_TRASPASO, isT, limpiarMulti } from "./backend";
 import {
   analizarPegado, avisos as calcAvisos, colorSubida, esArranque, esParada, etiquetaDp, guardarEquiv, leerEquiv,
-  malColocados, modelo, normCod, plural, schemaDe, cumpleSchema, prefijoSchema, sinTilde, tipoPorNombre,
+  malColocados, mapearTipo, modelo, normCod, plural, schemaDe, cumpleSchema, prefijoSchema, sinTilde, tipoPorNombre,
 } from "./hoja";
 import { extraerCodigosDeElemento } from "./comandos";
 
@@ -827,6 +827,7 @@ export default function HojaPase() {
               {vista === "paquete" && <button type="button" className="mini-btn" onClick={() => setDlg({ t: "sis", texto: "" })}>{ic("add", 13)}Paso de sistema</button>}
               <button type="button" className="mini-btn" onClick={() => setDlg({ t: "dp", subida: subidas[0] || "", cod: "", enc: "" })}>{ic("add", 13)}Nuevo DP</button>
               <button type="button" className="mini-btn" onClick={() => setDlg({ t: "proy", nombre: "", feature: "", cliente: "" })}>{ic("add", 13)}Proyecto</button>
+              <button type="button" className="mini-btn" onClick={() => setDlg({ t: "rdr", carga: "cargando", grupos: [], lista: [], cod: "" })} title="Los DPs y el pase que se preparan en RDR Coding (la app de la VDI)">{ic("add", 13)}Traer de RDR Coding</button>
               <button type="button" className="btn" onClick={() => abrirPegar()}>{ic("copy", 16)}Pegar desde Excel <span className="kbd">Ctrl V</span></button>
             </>
           )}
@@ -891,7 +892,25 @@ export default function HojaPase() {
             </div>
           )}
           {dlg && (
-            <Dialogo dlg={dlg} setDlg={setDlg} E={E} m={m} tipos={tipos} subidas={subidas} nc={nc} marcadas={marcadas}
+            <Dialogo dlg={dlg} setDlg={setDlg} E={E} m={m} tipos={tipos} subidas={subidas} nc={nc} marcadas={marcadas} rdr={actions.rdrCoding}
+              onRdr={async (grupos) => {
+                setDlg(null);
+                const destinoDe = (g) => (g.destino === "__nuevo" ? g.nuevoNombre.trim() : g.destino);
+                for (const g of grupos.filter((x) => x.destino === "__nuevo")) await actions.addProyecto({ nombre: g.nuevoNombre.trim(), feature: g.feature, respBBVA: "" });
+                const items = grupos.flatMap((g) => g.comps.filter((c) => c.on).map((c) => ({
+                  proyecto: destinoDe(g), nombre: c.nom, tipo: c.tipo, subida: c.subida, codigo: c.cod,
+                  resp: dpDe(c.cod)?.enc || ((E.equipo || []).includes(c.resp) ? c.resp : ""),
+                })));
+                if (!items.length) return;
+                const nuevos = [...new Set(items.map((i) => i.codigo).filter((c) => c && !m.dps.some((d) => d.cod === c)))];
+                if (nuevos.length) {
+                  const sub = (c) => items.find((i) => i.codigo === c).subida;
+                  setDpMeta((x) => ({ ...x, ...Object.fromEntries(nuevos.map((c) => [c, { subida: sub(c), enc: "" }])) }));
+                  setOrden(insertarAntesDeArranque(nuevos.map((c) => etiquetaDp(sub(c), c))));
+                }
+                const filas2 = await alta(items, `Añadiendo ${plural(items.length, "componente", "componentes")} de RDR Coding…`);
+                if (filas2) avisar(`${plural(items.length, "componente añadido", "componentes añadidos")} desde RDR Coding${nuevos.length ? ` (${plural(nuevos.length, "paquete nuevo", "paquetes nuevos")} antes del arranque)` : ""}`);
+              }}
               onPegar={async (items, recordar, equivNuevas) => {
                 if (recordar) guardarEquiv({ ...leerEquiv(), ...equivNuevas });
                 setDlg(null);
@@ -1007,7 +1026,7 @@ function EdicionCerrada({ onTerminar, onSalir }) {
 }
 
 /* ── Diálogos ── */
-function Dialogo({ dlg, setDlg, E, m, tipos, subidas, nc, marcadas, onPegar, onNuevoDp, onSis, onProyecto, onQuitarProy, onStreet }) {
+function Dialogo({ dlg, setDlg, E, m, tipos, subidas, nc, marcadas, rdr, onRdr, onPegar, onNuevoDp, onSis, onProyecto, onQuitarProy, onStreet }) {
   const caja = useRef(null);
   const origen = useRef(typeof document !== "undefined" ? document.activeElement : null);
   useEffect(() => {
@@ -1030,6 +1049,7 @@ function Dialogo({ dlg, setDlg, E, m, tipos, subidas, nc, marcadas, onPegar, onN
     <div className="pie"><button type="button" className="btn btn-t" onClick={cancel}>Cancelar</button><button type="button" className="btn" disabled={!ok} onClick={onOk}>{txt}</button></div>
   );
   let cuerpo = null, ancho = 560;
+  if (dlg.t === "rdr") { cuerpo = <DlgRdr d={dlg} set={set} setDlg={setDlg} E={E} m={m} tipos={tipos} subidas={subidas} rdr={rdr} onRdr={onRdr} cerrar={cerrar} />; ancho = 980; }
   if (dlg.t === "pegar") { cuerpo = <DlgPegar d={dlg} set={set} E={E} m={m} tipos={tipos} onPegar={onPegar} cerrar={cerrar} />; ancho = 980; }
   if (dlg.t === "dp") {
     const sc = (E.schemaPorSubida || {})[dlg.subida] || "";
@@ -1106,6 +1126,137 @@ function Dialogo({ dlg, setDlg, E, m, tipos, subidas, nc, marcadas, onPegar, onN
     <div className="dlg" onMouseDown={(e) => { if (e.target === e.currentTarget) dlg.t === "proy" && dlg.volver ? setDlg(dlg.volver) : cerrar(); }}>
       <div role="dialog" aria-modal="true" aria-labelledby="dlg-t" ref={caja} onKeyDown={atrapar} style={{ width: `min(${ancho}px, 100%)` }}>{cuerpo}</div>
     </div>
+  );
+}
+
+/* ── Traer de RDR Coding: el pase que se preparó en la app de la VDI para esta
+   fecha y DPs concretos por su código (rdr-nfq/pases-datos, vía el backend). ── */
+function DlgRdr({ d, set, setDlg, E, m, tipos, subidas, rdr, onRdr, cerrar }) {
+  const yaEn = (nom, cod) => m.comps.find((x) => sinTilde(x.nombre) === sinTilde(nom) && x.cod === cod);
+  const subidaPara = (c, cod) => {
+    const enPase = m.dps.find((x) => x.cod === cod)?.subida;
+    if (enPase) return enPase;
+    if (subidas.includes(c.subida) && cumpleSchema(cod, schemaDe(E, c.subida))) return c.subida;
+    return (cod && subidas.find((s) => schemaDe(E, s) && cumpleSchema(cod, schemaDe(E, s)))) || (subidas.includes(c.subida) ? c.subida : "");
+  };
+  const tipoPara = (c) => (tipos.includes(c.tipo) ? c.tipo : mapearTipo(c.tipo, tipos).tipo || tipoPorNombre(c.nom, tipos) || "");
+  const grupo = (id, titulo, sub, feature, nombre, comps) => {
+    const f = String(feature || "").trim();
+    const porFeature = f && m.proys.find((p) => limpiarMulti(p.feature).split("; ").includes(f));
+    const porNombre = nombre && m.proys.find((p) => sinTilde(p.nombre) === sinTilde(nombre));
+    const cs = comps.map((c, i) => {
+      const cod = normCod(c.cod);
+      const ya = yaEn(c.nom, cod);
+      return { k: i, nom: c.nom, cod, tipo: tipoPara(c), subida: subidaPara(c, cod), resp: c.resp || "", repo: c.repo || "", ya: !!ya, on: !ya };
+    });
+    return { id, titulo, sub, feature: f, destino: (porFeature || porNombre)?.nombre || "__nuevo", nuevoNombre: nombre || f, comps: cs };
+  };
+
+  useEffect(() => {
+    let vivo = true;
+    Promise.all([rdr("rdrCodingPase", { fechaStr: E.fechaSeleccionada }), rdr("rdrCodingDps", {}).catch(() => ({ dps: [] }))])
+      .then(([pase, lista]) => {
+        if (!vivo) return;
+        if (pase && pase.configurado === false) return set({ carga: "sinConfigurar" });
+        const grupos = pase?.hay ? (pase.proyectos || []).map((p, i) => grupo("p" + i, p.nombre || p.feature || "Proyecto sin nombre", "", p.feature, p.nombre, p.componentes || [])) : [];
+        set({ carga: "ok", hayPase: !!pase?.hay, generado: pase?.generado || "", grupos, lista: lista?.dps || [] });
+      })
+      .catch((e) => vivo && set({ carga: "error", error: e.message }));
+    return () => { vivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const traerDp = async () => {
+    const cod = normCod(d.cod);
+    if (!cod) return;
+    if (d.grupos.some((g) => g.id === "d" + cod)) return set({ cod: "", errDp: `${cod} ya está en la lista.` });
+    set({ buscando: true, errDp: "" });
+    try {
+      const r = await rdr("rdrCodingDp", { cod });
+      if (!r?.dp) return set({ buscando: false, errDp: `RDR Coding no ha publicado ${cod} (o aún no lo ha compartido con la web).` });
+      const x = r.dp;
+      const sub = [x.repo ? x.repo.split("/").pop() : "", x.release ? "release " + x.release : ""].filter(Boolean).join(" · ");
+      const g = grupo("d" + x.cod, x.cod, sub, (x.features || [])[0] || "", "", x.componentes || []);
+      setDlg((dd) => ({ ...dd, buscando: false, cod: "", errDp: x.componentes?.length ? "" : `${x.cod} no instala ningún componente.`, grupos: [...dd.grupos, g] }));
+    } catch (e) { set({ buscando: false, errDp: e.message }); }
+  };
+
+  const cambiarG = (id, patch) => setDlg((dd) => ({ ...dd, grupos: dd.grupos.map((g) => (g.id === id ? { ...g, ...patch } : g)) }));
+  const cambiarC = (id, k, patch) => setDlg((dd) => ({ ...dd, grupos: dd.grupos.map((g) => (g.id === id ? { ...g, comps: g.comps.map((c) => (c.k === k ? { ...c, ...patch } : c)) } : g)) }));
+  const quitarG = (id) => setDlg((dd) => ({ ...dd, grupos: dd.grupos.filter((g) => g.id !== id) }));
+
+  const grupos = d.grupos || [];
+  const elegidos = grupos.flatMap((g) => g.comps.filter((c) => c.on));
+  const sinTipo = elegidos.filter((c) => !c.tipo || !c.subida);
+  const malCod = elegidos.filter((c) => c.subida && !cumpleSchema(c.cod, schemaDe(E, c.subida)));
+  const sinNombre = grupos.filter((g) => g.destino === "__nuevo" && g.comps.some((c) => c.on) && !g.nuevoNombre.trim());
+  const ok = elegidos.length > 0 && !sinTipo.length && !malCod.length && !sinNombre.length;
+  const enLista = new Set(grupos.map((g) => g.id));
+  const sugeridos = (d.lista || []).filter((x) => !enLista.has("d" + x.cod));
+
+  return (
+    <>
+      <div className="dlg-cab"><h2 id="dlg-t">Traer de RDR Coding</h2><button type="button" className="btn btn-t" onClick={cerrar} aria-label="Cerrar"><IconoBBVA nombre="close" size={16} /></button></div>
+      <p className="nota">Los DPs que RDR Coding (la app de la VDI) comparte con la web: solo el código del DP y los nombres, tipos y subidas de sus componentes. Elige qué entra en el pase del <b>{E.fechaSeleccionada}</b> y en qué proyecto.</p>
+      {d.carga === "cargando" && <p className="nota" role="status">Leyendo pases-datos…</p>}
+      {d.carga === "error" && <p className="aviso" role="alert">No se pudo leer de RDR Coding: {d.error}</p>}
+      {d.carga === "sinConfigurar" && <p className="aviso" role="alert">Falta conectar el backend con pases-datos: añade la propiedad <b>PASES_DATOS_TOKEN</b> al Apps Script (token de rdr-nfq/pases-datos con permiso Contents: Read-only).</p>}
+      {d.carga === "ok" && (
+        <>
+          <p className="nota">{d.hayPase ? <>En RDR Coding hay un pase preparado para esta fecha{d.generado ? ` (${d.generado.slice(0, 16).replace("T", " ")})` : ""}: abajo sus proyectos.</> : "En RDR Coding no hay un pase preparado para esta fecha. Puedes traer DPs concretos por su código."}</p>
+          <div className="dos" style={{ alignItems: "end" }}>
+            <label className="campo"><span>Añadir un DP concreto</span>
+              <input className="inp" data-foco list="rdr-dps" value={d.cod} placeholder="DP-KYTL-…" onChange={(e) => set({ cod: e.target.value, errDp: "" })} onKeyDown={(e) => e.key === "Enter" && traerDp()} />
+            </label>
+            <div><button type="button" className="btn" disabled={!normCod(d.cod) || d.buscando} onClick={traerDp}>{d.buscando ? "Buscando…" : "Traer el DP"}</button></div>
+          </div>
+          <datalist id="rdr-dps">{sugeridos.slice(0, 400).map((x) => <option key={x.repo + x.cod} value={x.cod}>{x.repo.split("/").pop()}</option>)}</datalist>
+          {d.errDp && <p className="aviso" role="alert">{d.errDp}</p>}
+          {grupos.map((g) => (
+            <section key={g.id} className="rdr-g" aria-label={g.titulo}>
+              <div className="rdr-cab">
+                <div><b>{g.titulo}</b>{g.sub ? <span className="mini"> · {g.sub}</span> : null}{g.feature && g.titulo !== g.feature ? <span className="mini"> · {g.feature}</span> : null}</div>
+                <button type="button" className="mini-btn" onClick={() => quitarG(g.id)} aria-label={`Quitar ${g.titulo} de la lista`}>Quitar</button>
+              </div>
+              <div className="dos">
+                <label className="campo"><span>Proyecto del pase</span><span className="sel-wrap"><select className="inp" value={g.destino} onChange={(e) => cambiarG(g.id, { destino: e.target.value })}>{m.proys.map((p) => <option key={p.nombre} value={p.nombre}>{p.nombre}</option>)}<option value="__nuevo">+ Proyecto nuevo…</option></select><IconoBBVA nombre="fold" size={14} /></span></label>
+                {g.destino === "__nuevo" && <label className="campo"><span>Nombre del proyecto nuevo{g.feature ? ` (feature ${g.feature})` : ""}</span><input className="inp" value={g.nuevoNombre} onChange={(e) => cambiarG(g.id, { nuevoNombre: e.target.value })} /></label>}
+              </div>
+              {g.comps.length ? (
+                <div className="prev">
+                  <table className="t">
+                    <thead><tr><th className="sel" /><th>Componente</th><th style={{ width: 150 }}>DP</th><th style={{ width: 170 }}>Tipo</th><th style={{ width: 170 }}>Subida</th><th style={{ width: 120 }} /></tr></thead>
+                    <tbody>
+                      {g.comps.map((c) => (
+                        <tr key={c.k} className="fila">
+                          <td className="sel"><input type="checkbox" className="prob" checked={c.on} disabled={c.ya} onChange={(e) => cambiarC(g.id, c.k, { on: e.target.checked })} aria-label={`Añadir ${c.nom}`} /></td>
+                          <td className="nom">{c.nom}</td>
+                          <td className="mini">{c.cod || "—"}</td>
+                          <td>{c.on && !c.tipo ? (
+                            <span className="sel-c"><select className="celda" value="" onChange={(e) => cambiarC(g.id, c.k, { tipo: e.target.value })} aria-label={`Tipo de ${c.nom}`}><option value="">Elige…</option>{tipos.map((x) => <option key={x}>{x}</option>)}</select><IconoBBVA nombre="fold" size={11} /></span>
+                          ) : c.tipo || "—"}</td>
+                          <td>{c.on && !c.subida ? (
+                            <span className="sel-c"><select className="celda" value="" onChange={(e) => cambiarC(g.id, c.k, { subida: e.target.value })} aria-label={`Subida de ${c.nom}`}><option value="">Elige…</option>{subidas.map((x) => <option key={x}>{x}</option>)}</select><IconoBBVA nombre="fold" size={11} /></span>
+                          ) : c.subida || "—"}</td>
+                          <td className="mini">{c.ya ? "Ya está en el pase" : c.on && c.subida && !cumpleSchema(c.cod, schemaDe(E, c.subida)) ? <span className="dud">código fuera del schema</span> : ""}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : <p className="nota">Sin componentes.</p>}
+            </section>
+          ))}
+          {sinTipo.length > 0 && <p className="aviso">{plural(sinTipo.length, "componente necesita", "componentes necesitan")} tipo o subida: elígelos en la tabla.</p>}
+          {malCod.length > 0 && <p className="aviso">{plural(malCod.length, "código no cumple", "códigos no cumplen")} el schema de su tipo de subida (Parametrizaciones).</p>}
+        </>
+      )}
+      <div className="pie">
+        {sinNombre.length > 0 && <span className="nota">Pon nombre al proyecto nuevo.</span>}
+        <button type="button" className="btn btn-t" onClick={cerrar}>Cancelar</button>
+        <button type="button" className="btn" disabled={!ok} onClick={() => onRdr(grupos)}>Añadir {plural(elegidos.length, "componente", "componentes")}</button>
+      </div>
+    </>
   );
 }
 

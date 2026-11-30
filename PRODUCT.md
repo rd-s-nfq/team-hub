@@ -23,7 +23,7 @@ Es la herramienta interna del equipo, no un escaparate: no se diseña para impre
 ## Operating Context
 
 - Portátiles corporativos, a menudo con poca potencia; existe un modo ligero (`html.rdr-lite`, `hooks/useLowPower.js`).
-- Acceso restringido a la lista de `public/equipo/equipo.json` (Google Sign-In); el rol de coordinador desbloquea páginas adicionales.
+- Acceso restringido a la lista de `public/equipo/equipo.json` (Google Sign-In); el rol de coordinador desbloquea páginas adicionales. «Solo consulta» solo entra en Formación (Equipo y Proyectos se ven bloqueados) y «Sin correos» deja a esa persona sin ningún correo del hub (campos `soloConsulta` y `sinCorreos`, en Gestión de equipo).
 - Datos en hojas de Google detrás de un único proyecto Apps Script (`apps-script/`, URL `/exec` en `links.json`); correos desde `rdr.surveillance@nfq.es`.
 - Rituales: comida de los jueves, time report quincenal, retrospectivas, pases calendados por entorno, calendario anual de vacaciones.
 

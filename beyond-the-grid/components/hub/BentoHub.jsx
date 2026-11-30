@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "../chrome/AuthGate";
 import { useLinks } from "@/lib/links";
 import { EQUIPO } from "@/lib/equipos";
-import { accesos, seccion, GESTION } from "@/lib/seccion";
+import { accesos, bloqueada, seccion, GESTION } from "@/lib/seccion";
 import Baldosa, { CLASE, FOCO } from "./Baldosa";
 import IconoBBVA from "@/components/iconosBBVA";
 
@@ -36,12 +36,16 @@ const PROYECTOS = {
 };
 const CLAVE_EQUIPO_HUB = "rdr_hub_equipo";
 
-function Seccion({ id, sec, titulo, extra, children }) {
+function Seccion({ id, sec, titulo, extra, cerrada, children }) {
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-2">
       <div className="flex min-h-[30px] items-center gap-2.5">
         <h2 id={id} className={`hub-etiqueta ${CLASE[sec]} rounded-md px-2.5 py-[7px] text-[13px] font-bold uppercase leading-none tracking-[0.05em]`}>{titulo}</h2>
-        {extra}
+        {cerrada ? (
+          <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-sand/70">
+            <IconoBBVA nombre="block" size={15} />Bloqueado · solo consulta
+          </span>
+        ) : extra}
       </div>
       {children}
     </section>
@@ -71,7 +75,7 @@ const PISTA = { copiar: "Copia el enlace", abrir: "Otra pestaña" };
 /* Buscador (tecla «/»): todo lo que hay en la portada, también lo que copia o
    abre fuera. Flechas para elegir, Enter para ir (o copiar / abrir), Esc o un
    clic fuera para cerrar. */
-function Buscador({ isCoordinador, proyectos }) {
+function Buscador({ isCoordinador, soloConsulta, proyectos }) {
   const router = useRouter();
   const { getUrl, copyLink } = useLinks();
   const caja = useRef(null);
@@ -81,14 +85,14 @@ function Buscador({ isCoordinador, proyectos }) {
   const [abierto, setAbierto] = useState(false);
   const [foco, setFoco] = useState(false);
   const indice = useMemo(() => {
-    const de = (id, lista) => lista.filter((a) => !a.pronto).map((a) => ({ ...a, sec: id, nombre: seccion(id).nombre }));
+    const de = (id, lista) => (bloqueada(id, soloConsulta) ? [] : lista).filter((a) => !a.pronto).map((a) => ({ ...a, sec: id, nombre: seccion(id).nombre }));
     return [
       ...de("equipo", accesos("equipo")),
       ...de("proyectos", proyectos),
       ...de("formacion", accesos("formacion")),
       ...(isCoordinador ? [...de("gestion", accesos("gestion")), ...de("gestion", [GESTION])] : []),
     ];
-  }, [isCoordinador, proyectos]);
+  }, [isCoordinador, soloConsulta, proyectos]);
   const t = normal(q.trim());
   const hits = t
     ? indice.map((x, i) => ({ x, i, p: puntua(x, t) })).filter((h) => h.p !== null).sort((a, b) => a.p - b.p || (a.p <= 2 ? a.x.label.length - b.x.label.length : 0) || a.i - b.i).map((h) => h.x)
@@ -166,7 +170,8 @@ const saludo = () => {
 };
 
 export default function BentoHub() {
-  const { nombre, isCoordinador, equipos } = useAuth();
+  const { nombre, isCoordinador, soloConsulta, equipos } = useAuth();
+  const cerradaEq = bloqueada("equipo", soloConsulta), cerradaPr = bloqueada("proyectos", soloConsulta);
   const misEquipos = equipos && equipos.length ? equipos : ["rdr"];
   const [equipo, setEquipo] = useState(misEquipos[0]);
   const [hola, setHola] = useState("Hola");
@@ -181,16 +186,16 @@ export default function BentoHub() {
 
   const eq = accesos("equipo");
   const columnaEquipo = (
-    <Seccion id="hub-equipo" sec="equipo" titulo="Equipo">
-      {eq.slice(0, 3).map((it) => <Baldosa key={it.ruta} item={it} sec="equipo" grande />)}
+    <Seccion id="hub-equipo" sec="equipo" titulo="Equipo" cerrada={cerradaEq}>
+      {eq.slice(0, 3).map((it) => <Baldosa key={it.ruta} item={it} sec="equipo" grande cerrada={cerradaEq} />)}
       <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
-        {eq.slice(3).map((it) => <Baldosa key={it.ruta} item={it} sec="equipo" suave arriba />)}
+        {eq.slice(3).map((it) => <Baldosa key={it.ruta} item={it} sec="equipo" suave arriba cerrada={cerradaEq} />)}
       </div>
     </Seccion>
   );
   const columnaProyectos = (
     <Seccion
-      id="hub-proyectos" sec="proyectos" titulo="Proyectos"
+      id="hub-proyectos" sec="proyectos" titulo="Proyectos" cerrada={cerradaPr}
       extra={misEquipos.length > 1 ? (
         <>
           <label htmlFor="hub-equipo-proyectos" className="sr-only">Equipo del proyecto</label>
@@ -207,7 +212,7 @@ export default function BentoHub() {
       ) : <span className="text-sm font-bold text-sand">{EQUIPO[equipoActual].nombre}</span>}
     >
       {(PROYECTOS[equipoActual] || []).map((it) => (
-        <Baldosa key={it.label} item={it} sec="proyectos" grande={it.grande} suave={!it.grande} />
+        <Baldosa key={it.label} item={it} sec="proyectos" grande={it.grande} suave={!it.grande} cerrada={cerradaPr} />
       ))}
     </Seccion>
   );
@@ -232,7 +237,7 @@ export default function BentoHub() {
         <h1 className="text-balance font-display text-[clamp(24px,2.2vw,30px)] font-bold tracking-[-0.015em] text-sand">
           {hola}{nombre ? `, ${nombre}` : ""}
         </h1>
-        <Buscador isCoordinador={isCoordinador} proyectos={PROYECTOS[equipoActual] || []} />
+        <Buscador isCoordinador={isCoordinador} soloConsulta={soloConsulta} proyectos={PROYECTOS[equipoActual] || []} />
       </div>
       {/* Coordinación: Formación baja bajo Proyectos y Gestión ocupa la tercera columna. */}
       <div className="grid grid-cols-1 items-start gap-x-6 gap-y-5 md:grid-cols-2 lg:grid-cols-3">

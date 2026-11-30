@@ -70,3 +70,8 @@ export const accesos = (id) =>
 
 /** Página de Gestión (botón de la cabecera, enlace guardable para coordinación). */
 export const GESTION = { label: "Gestión", ruta: "/gestion", icono: "digitalsignature", desc: "Todas las herramientas de coordinación", claves: "coordinación" };
+
+/* «Solo consulta» (Gestión de equipo): solo entra en Formación. Equipo y
+   Proyectos se ven en la portada y en la cabecera, pero bloqueados. */
+export const BLOQUEADAS_CONSULTA = ["equipo", "proyectos"];
+export const bloqueada = (id, soloConsulta) => !!soloConsulta && BLOQUEADAS_CONSULTA.includes(id);

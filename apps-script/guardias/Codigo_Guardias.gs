@@ -482,6 +482,8 @@ function _avisarCoordinacionNuevaGuardia(g) {
   // correo. Responder va directo a quien solicitó.
   var opciones = { htmlBody: html, name: G_CONFIG.REMITE };
   if (g.email) opciones.replyTo = g.email;
+  dest = _hubConCorreo(dest); // sin quien tiene «Sin correos» en Gestión de equipo
+  if (!dest.length) return;
   GmailApp.sendEmail(dest.join(','), asunto, texto, opciones);
 }
 
@@ -517,6 +519,7 @@ function _avisarSolicitanteResolucion(g) {
     + (aprobada ? ' Importe: ' + g.importe + ' €.' : ' Motivo: ' + g.motivo + '.') + '\n' + link;
   // Un solo destinatario: directo, desde la cuenta que ejecuta el script (sin
   // noReply — ver comentario de G_CONFIG).
+  if (!_hubConCorreo(g.email).length) return; // «Sin correos» en Gestión de equipo
   GmailApp.sendEmail(g.email, asunto, texto, { htmlBody: html, name: G_CONFIG.REMITE });
 }
 

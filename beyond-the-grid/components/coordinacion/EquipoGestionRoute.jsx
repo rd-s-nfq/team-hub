@@ -20,10 +20,10 @@ import ResultadoSincronizacion from "../vacaciones/ResultadoSincronizacion";
 
 const CLAVE_KEY = "rdr_equipo_clave";
 // Orden preferente de campos; cualquier otro campo del JSON se añade detrás.
-const CAMPOS_BASE = ["id", "nombre", "email", "emailBBVA", "equipos", "equipoTR", "track", "coordinador", "activo"];
-const PLANTILLA_MIEMBRO = { id: "", nombre: "", email: "", emailBBVA: "", equipos: ["rdr"], equipoTR: "rdr", track: "funcional", coordinador: false, activo: true };
+const CAMPOS_BASE = ["id", "nombre", "email", "emailBBVA", "equipos", "equipoTR", "track", "coordinador", "soloConsulta", "sinCorreos", "activo"];
+const PLANTILLA_MIEMBRO = { id: "", nombre: "", email: "", emailBBVA: "", equipos: ["rdr"], equipoTR: "rdr", track: "funcional", coordinador: false, soloConsulta: false, sinCorreos: false, activo: true };
 
-const esBool = (campo, team) => campo !== "equipos" && (team.some((m) => typeof m[campo] === "boolean") || campo === "coordinador" || campo === "activo");
+const esBool = (campo, team) => campo !== "equipos" && (team.some((m) => typeof m[campo] === "boolean") || ["coordinador", "soloConsulta", "sinCorreos", "activo"].includes(campo));
 
 // Gestión (Coordinación) va en morado, como su sección del hub.
 const COLOR_GESTION = PALETTE.purple;
@@ -146,7 +146,7 @@ export default function EquipoGestionRoute() {
   };
 
   const etiqueta = (c) =>
-    ({ id: "ID", nombre: "Nombre", email: "Email NFQ/NTER", emailBBVA: "Email BBVA", equipos: "Equipos", equipoTR: "Equipo principal (TR)", track: "Track", coordinador: "Coordinador", activo: "Activo" }[c] || c);
+    ({ id: "ID", nombre: "Nombre", email: "Email NFQ/NTER", emailBBVA: "Email BBVA", equipos: "Equipos", equipoTR: "Equipo principal (TR)", track: "Track", coordinador: "Coordinador", soloConsulta: "Solo consulta", sinCorreos: "Sin correos", activo: "Activo" }[c] || c);
 
   return (
     <main className="relative min-h-dvh w-full">
@@ -269,6 +269,12 @@ export default function EquipoGestionRoute() {
                       {m.coordinador && (
                         <span className="ml-2 rounded bg-[#9694FF] px-1.5 py-0.5 align-middle text-[9px] font-bold uppercase tracking-wide text-[#001391]">coord</span>
                       )}
+                      {m.soloConsulta && (
+                        <span className="ml-2 rounded bg-[#85C8FF] px-1.5 py-0.5 align-middle font-sans text-[9px] font-bold uppercase tracking-wide text-[#001391]">solo consulta</span>
+                      )}
+                      {m.sinCorreos && (
+                        <span className="ml-2 rounded border border-white/25 px-1.5 py-0.5 align-middle font-sans text-[9px] font-bold uppercase tracking-wide text-sand/70">sin correos</span>
+                      )}
                       {!esActivo(m) && (
                         <span className="ml-2 rounded border border-white/25 px-1.5 py-0.5 align-middle font-sans text-[9px] font-bold uppercase tracking-wide text-sand/70">inactivo</span>
                       )}
@@ -318,12 +324,18 @@ export default function EquipoGestionRoute() {
                             type="button"
                             role="switch"
                             aria-checked={c === "activo" ? m[c] !== false : !!m[c]}
-                            onClick={() => upd(i, c, c === "activo" ? m[c] === false : !m[c])}
+                            title={{ soloConsulta: "Solo entra en Formación; Equipo y Proyectos se ven bloqueados", sinCorreos: "No le llega ningún correo del hub (el resto de la web, igual)" }[c]}
+                            onClick={() => {
+                              upd(i, c, c === "activo" ? m[c] === false : !m[c]);
+                              // Coordinador y Solo consulta no van juntos.
+                              if (c === "soloConsulta" && !m[c] && m.coordinador) upd(i, "coordinador", false);
+                              if (c === "coordinador" && !m[c] && m.soloConsulta) upd(i, "soloConsulta", false);
+                            }}
                             className={`block w-full rounded-lg border px-2 py-1.5 text-left text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-serene ${
                               (c === "activo" ? m[c] !== false : m[c]) ? "border-transparent bg-[#9694FF] text-[#001391]" : "border-white/15 bg-white/[0.04] text-sand/55 hover:border-white/30"
                             }`}
                           >
-                            {c === "activo" ? (m[c] === false ? "No · sin correos ni listas" : "Sí") : m[c] ? "Sí" : "No"}
+                            {c === "activo" ? (m[c] === false ? "No · sin correos ni listas" : "Sí") : c === "soloConsulta" ? (m[c] ? "Sí · solo Formación" : "No") : c === "sinCorreos" ? (m[c] ? "Sí · no recibe correos" : "No") : m[c] ? "Sí" : "No"}
                           </button>
                         ) : c === "track" ? (
                           <select value={m[c] ?? ""} onChange={(e) => upd(i, c, e.target.value)} className={`${FIELD} block w-full !py-1.5 text-xs`}>
