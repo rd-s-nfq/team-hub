@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Cargando from "@/components/chrome/Cargando";
 import { useLinks } from "@/lib/links";
 import { useAuth } from "../chrome/AuthGate";
@@ -54,6 +54,9 @@ export default function MiTimeReportRoute() {
   const eqTR = yo ? equipoTRDe(yo) : "rdr";
   const { snap, post, reload } = useTimeReport(q, eqTR);
   const [abriendo, setAbriendo] = useState(false);
+  // Mi evidencia de la quincena vista: al cargar y al volver a esta pestaña se
+  // ordena la carpeta de mi equipo (el backend renombra lo que haga falta).
+  const [miEvid, setMiEvid] = useState(null); // null | { mias, pendiente } | { error }
   const qs = quincenasDeQ(q);
   const [quincena, setQuincena] = useState(() => { const h = hoyTR(); return Math.min(6, Math.max(1, quincenaDe(curQ(fechaDe(h)), h) || 1)); });
   const colocado = useRef(false);
@@ -135,7 +138,7 @@ export default function MiTimeReportRoute() {
       const d = await post("carpetaEvidencias", { q, quincena, raiz: getUrl(EVIDENCIAS_KEY[eqTR]) });
       if (w) w.location = d.url;
       else window.open(d.url, "_blank");
-      showToast(`Carpeta ${d.nombre} abierta: sube tu evidencia (se renombra sola)`);
+      showToast(`Carpeta ${d.nombre} abierta: sube tu evidencia y vuelve aquí; se renombra sola`);
     } catch (e) {
       if (w) w.close();
       showToast("No se pudo abrir la carpeta: " + String(e.message || e));
@@ -144,6 +147,23 @@ export default function MiTimeReportRoute() {
     }
   };
   const evid = etiquetaEvidencias(q, quincena);
+
+  const comprobarEvidencia = useCallback(async () => {
+    if (!yo || !email || !getUrl(EVIDENCIAS_KEY[eqTR])) return;
+    try {
+      const d = await post("miEvidencia", { q, quincena, raiz: getUrl(EVIDENCIAS_KEY[eqTR]), email });
+      setMiEvid({ mias: d.mias || [], pendiente: !!d.pendiente, q, quincena });
+    } catch (e) {
+      setMiEvid({ error: String(e.message || e), q, quincena });
+    }
+  }, [yo, email, eqTR, getUrl, post, q, quincena]);
+  useEffect(() => {
+    setMiEvid(null);
+    comprobarEvidencia();
+    const alVolver = () => { if (document.visibilityState === "visible") comprobarEvidencia(); };
+    document.addEventListener("visibilitychange", alVolver);
+    return () => document.removeEventListener("visibilitychange", alVolver);
+  }, [comprobarEvidencia]);
 
   const filaVista = (r) => {
     if (r.proyectoId === SOPORTE_ID)
@@ -249,7 +269,15 @@ export default function MiTimeReportRoute() {
             {evid ? (
               <p className="mx-0.5 text-[13px] leading-snug text-serene">
                 Carpeta <b className="text-sand">{evid.ruta}</b>; tu fichero quedará como{" "}
-                <b className="tabular-nums text-sand">{evid.fichero(yo.nombre)}</b> (se renombra solo al subirlo).
+                <b className="tabular-nums text-sand">{evid.fichero(yo.nombre)}</b> (se renombra solo al volver a esta página).
+              </p>
+            ) : null}
+            {miEvid && miEvid.q === q && miEvid.quincena === quincena && !miEvid.error && miEvid.mias.length > 0 ? (
+              <p className="mx-0.5 flex items-start gap-1.5 text-[13px] leading-snug text-sand" role="status">
+                <IconoBBVA nombre="checkmark" size={16} className="mt-px shrink-0 text-[#88E783]" />
+                <span>Evidencia entregada: {miEvid.mias.map((m, i) => (
+                  <span key={m.url}>{i ? ", " : ""}<a href={m.url} target="_blank" rel="noopener noreferrer" className="font-bold underline decoration-sand/40 underline-offset-2 hover:decoration-sand">{m.fichero}</a></span>
+                ))}</span>
               </p>
             ) : null}
           </div>

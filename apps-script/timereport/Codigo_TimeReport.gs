@@ -60,6 +60,7 @@
  *         uno por feature y equipo, sin Q; el snapshot lo devuelve en «estadosFeature»)
  *   ?action=carpetaEvidencias&q=2026Q3&quincena=4   -> { id, url, nombre } (la crea si no existe)
  *   ?action=estadoEvidencias&q=2026Q3&quincena=4    -> { carpeta, entregados, pendientes, sinIdentificar, zip }
+ *   POST miEvidencia {q, quincena, raiz, equipo, email} -> { carpeta, mias, pendiente } (ordena y renombra su carpeta)
  *   POST { action:'descargarEvidencias', q, quincena } -> { url, verUrl, nombre, n } (ZIP en la carpeta)
  *   (las tres admiten `raiz`: la URL de la carpeta raíz que la web ya tiene de
  *    links.json; si no viene, el backend lee links.json de GitHub él mismo)
@@ -186,6 +187,7 @@ function _serveTR(e) {
       case 'guardarEstadoFeature': data = guardarEstadoFeature(_eqTR(p.equipo), p.feature, p.estado, p.por); break;
       case 'carpetaEvidencias': data = carpetaEvidencias(p.q, p.quincena, p.raiz, _eqTR(p.equipo)); break;
       case 'estadoEvidencias': data = estadoEvidencias(p.q, p.quincena, p.raiz, _eqTR(p.equipo)); break;
+      case 'miEvidencia': data = miEvidencia(p.q, p.quincena, p.raiz, _eqTR(p.equipo), p.email); break;
       case 'descargarEvidencias': data = descargarEvidencias(p.q, p.quincena, p.raiz, _eqTR(p.equipo)); break;
       default: throw new Error('Acción desconocida: ' + action);
     }
@@ -584,6 +586,27 @@ function estadoEvidencias(q, quincena, raiz, eq) {
     entregados: entregados, pendientes: pendientes, sinIdentificar: sinIdentificar, zip: zip,
     generadoEn: new Date().toISOString()
   };
+}
+
+/* Mi Time Report: al volver de subir la evidencia se ordena la carpeta de su
+   equipo (renombra lo que haga falta, como estadoEvidencias) y se devuelve
+   solo lo de esa persona. Antes el renombrado solo pasaba cuando coordinación
+   abría las evidencias de ese equipo o con los avisos de la tarde: en Market
+   Abuse y Comms los ficheros se quedaban horas con el nombre con que se subían. */
+function miEvidencia(q, quincena, raiz, eq, email) {
+  var lock = LockService.getScriptLock();
+  var conLock = lock.tryLock(8000); // dos personas a la vez: que no renombren a la par
+  try {
+    var st = estadoEvidencias(q, quincena, raiz, eq);
+    var e = String(email || '').trim().toLowerCase();
+    var yo = e ? _equipoTR().filter(function (p) { return String(p.email || '').trim().toLowerCase() === e; })[0] : null;
+    var mias = yo ? st.entregados.filter(function (x) { return x.persona === yo.nombre; }) : [];
+    return {
+      carpeta: st.carpeta,
+      mias: mias.map(function (x) { return { fichero: x.fichero, url: x.url, renombrado: x.renombrado }; }),
+      pendiente: yo ? st.pendientes.indexOf(yo.nombre) >= 0 : false
+    };
+  } finally { if (conLock) lock.releaseLock(); }
 }
 
 /* ZIP con todas las evidencias de la quincena (los Docs/Sheets nativos van
