@@ -1,6 +1,6 @@
 /* ╔══════════════════════════════════════════════════════════════════╗
    ║  Avisos_Pases.gs · Alertas programadas de Pases Calendados · RDR Hub    ║
-   ║  · Envío desde noreply@<dominio> (noReply, sin alias).            ║
+   ║  · Envío desde el grupo remitente del hub (_comun/Correo.gs).     ║
    ║  · Calendario actualizado (sistema nuevo).                        ║
    ║  · Correos profesionales, con estado general + tablas resumen.    ║
    ╚══════════════════════════════════════════════════════════════════╝ */
@@ -221,18 +221,15 @@ function ejecutarAviso(av, filaPase, fechaPaseStr, fechaPase) {
   return true;
 }
 
-/* Envío de cada aviso (desde noreply, sin alias ni admin).
+/* Envío de cada aviso, desde el grupo remitente del hub (CORREO_REMITENTE).
    HILO único por pase SIN reply/replyAll: todos los avisos de un pase se envían
-   con sendEmail directo, con el MISMO asunto y mismos participantes (From noreply,
-   To dest). Gmail los agrupa solos en una conversación por asunto + participantes,
+   directos, con el MISMO asunto y mismos participantes (From grupo, To dest). Gmail los agrupa solos en una conversación por asunto + participantes,
    y el direccionamiento queda limpio (To = dest, sin Cc raros). El título concreto
    de cada aviso va en el cuerpo (lo pone wrap()). */
 function enviarAvisoMail_(html, fechaPaseStr) {
   // getModoDebug() (Codigo_Pases.gs): conmutable desde la web por los admins.
   const dest = getModoDebug() ? _buzonPruebasPases() : CONSTANTES.BUZON_DESARROLLOS;
-  GmailApp.sendEmail(dest, asuntoHiloPase_(fechaPaseStr), quitarTagsHtml(html), {
-    htmlBody: html, name: AVISOS_CONFIG.REMITE, noReply: true
-  });
+  _correoUno(dest, asuntoHiloPase_(fechaPaseStr), quitarTagsHtml(html), html, { nombre: AVISOS_CONFIG.REMITE }, _correoRemitente());
 }
 
 // Asunto FIJO por pase (idéntico en todos los avisos → Gmail los pone en el mismo hilo).

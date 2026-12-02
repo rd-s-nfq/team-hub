@@ -10,10 +10,13 @@
        dirección mala no tumba el envío del resto).
      · Si falla, reintenta esa dirección una vez; las que siguen fallando se
        devuelven en `fallidos` y quedan en el registro.
-     · Remitente: el grupo de Google de CORREO_REMITENTE, si está dado de alta
-       como «Enviar como» en la cuenta que ejecuta el script. Si no lo está,
-       sale desde la propia cuenta, como hasta ahora (nunca se pierde un aviso
-       por culpa del remitente).
+     · Remitente: SIEMPRE el grupo de Google de CORREO_REMITENTE (todos los
+       correos del hub: también Guardias y Pases, con _correoEnviarJunto o
+       _correoUno). Tiene que estar dado de alta como «Enviar como» en la
+       cuenta que ejecuta el script; si no lo está, NO se envía (Pablo no
+       quiere que salgan desde su cuenta) y el motivo queda en el registro.
+       Para enviar desde la cuenta a propósito: propiedad CORREO_REMITENTE =
+       cuenta.
      · Asunto con emojis bien codificados: con el grupo se envía por la API de
        Gmail (servicio avanzado «Gmail») con el asunto en UTF-8. GmailApp los
        rompe ("������") y MailApp no admite otro remitente.
@@ -37,21 +40,27 @@ const CORREO_REMITENTE = 'rd.surveillance@nfq.es';
 
 let _CORREO_ALIAS = null; // alias verificados de la cuenta (una consulta por ejecución)
 
-/** Dirección del grupo, o '' si no hay (o no es un alias verificado). */
+/** Dirección del grupo ('' = desde la cuenta, solo con CORREO_REMITENTE =
+    cuenta). Si el grupo no es un alias verificado, LANZA el error: no se
+    envía desde la cuenta por la puerta de atrás. */
 function _correoRemitente() {
   let dir = '';
   try { dir = PropertiesService.getScriptProperties().getProperty('CORREO_REMITENTE') || ''; } catch (e) {}
   dir = String(dir || CORREO_REMITENTE || '').trim().toLowerCase();
-  if (!dir) return '';
+  if (!dir || dir === 'cuenta') return '';
   if (_CORREO_ALIAS === null) {
     try { _CORREO_ALIAS = GmailApp.getAliases().map(function (a) { return String(a).toLowerCase(); }); }
     catch (e) { Logger.log('Correo: no se pudieron leer los alias (' + e + ')'); _CORREO_ALIAS = []; }
   }
-  if (_CORREO_ALIAS.indexOf(dir) < 0) {
-    Logger.log('Correo: ' + dir + ' no es un alias «Enviar como» de esta cuenta; sale desde la cuenta.');
-    return '';
-  }
+  if (_CORREO_ALIAS.indexOf(dir) < 0)
+    throw new Error('no se envía: ' + dir + ' no está verificado en «Enviar como» de la cuenta que ejecuta el script (Gmail → Ajustes → Cuentas)');
   return dir;
+}
+
+/** Para los registros: qué remitente se usará, sin lanzar el error. */
+function _correoRemitenteTexto() {
+  try { return _correoRemitente() || 'la cuenta del script (CORREO_REMITENTE = cuenta)'; }
+  catch (e) { return 'NINGUNO, ' + e.message; }
 }
 
 /**
@@ -67,7 +76,12 @@ function _correoEnviar(destinos, asunto, texto, html, o) {
     d = String(d).trim();
     if (d && lista.map(function (x) { return x.toLowerCase(); }).indexOf(d.toLowerCase()) < 0) lista.push(d);
   });
-  const desde = _correoRemitente();
+  let desde;
+  try { desde = _correoRemitente(); }
+  catch (e) {
+    Logger.log('Correo «' + asunto + '»: ' + e.message);
+    return { enviados: [], fallidos: lista.map(function (to) { return to + ' (' + e.message + ')'; }), remitente: '' };
+  }
   const r = { enviados: [], fallidos: [], remitente: desde || 'cuenta' };
   lista.forEach(function (to) {
     for (let intento = 1; intento <= 2; intento++) {
@@ -83,6 +97,19 @@ function _correoEnviar(destinos, asunto, texto, html, o) {
   });
   if (r.fallidos.length) Logger.log('Correo «' + asunto + '»: NO enviado a ' + r.fallidos.join(' | '));
   return r;
+}
+
+/**
+ * UN solo correo con todos los destinatarios en el «Para» (coordinación de
+ * Guardias, el buzón de grupo de Pases…), desde el mismo remitente que el
+ * resto (CORREO_REMITENTE). Quita a quien tiene «Sin correos». Lanza el
+ * error si falla, como GmailApp.sendEmail. Devuelve los destinatarios.
+ */
+function _correoEnviarJunto(destinos, asunto, texto, html, o) {
+  const lista = _hubConCorreo(destinos);
+  if (!lista.length) return [];
+  _correoUno(lista.join(','), asunto, texto, html, o || {}, _correoRemitente());
+  return lista;
 }
 
 /* «Sin correos» (Gestión de equipo → equipo.json, campo sinCorreos): a esas
@@ -181,8 +208,9 @@ function probarRemitente() {
   let alias = [];
   try { alias = GmailApp.getAliases(); } catch (e) { Logger.log('No se pudieron leer los alias: ' + e); }
   Logger.log('Alias «Enviar como» de la cuenta: ' + (alias.join(', ') || 'ninguno'));
-  const desde = _correoRemitente();
-  Logger.log('Remitente: ' + (desde || 'la propia cuenta (' + yo + ')')
+  let desde;
+  try { desde = _correoRemitente(); } catch (e) { Logger.log('Remitente: ' + e.message + '. No se manda la prueba.'); return; }
+  Logger.log('Remitente: ' + (desde || 'la propia cuenta (' + yo + '), por CORREO_REMITENTE = cuenta')
     + (desde ? ' · vía ' + (typeof Gmail !== 'undefined' ? 'API de Gmail (asunto con emojis)' : 'GmailApp (asunto SIN emojis: añade el servicio Gmail API)') : ''));
   Logger.log('Cuota de correo restante hoy: ' + MailApp.getRemainingDailyQuota());
   if (!yo) { Logger.log('No se sabe quién ejecuta: no se manda la prueba.'); return; }

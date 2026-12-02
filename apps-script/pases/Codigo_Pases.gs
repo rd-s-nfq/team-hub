@@ -1306,15 +1306,13 @@ function enviarCorreoSeguro(ctx, asunto, cuerpo, fechaStr, fila, esInicio) {
   const plainText = asunto + "\n\n" + (esHtml ? quitarTagsHtml(cuerpoTrim) : cuerpoTrim);
 
   try {
-    // Mismo patrón que los avisos programados (Avisos_Pases.gs): envío DIRECTO con
-    // noReply (From = noreply@nfq.es) y asunto fijo por pase. Gmail agrupa los correos
-    // en el mismo hilo por asunto + participantes (From + To). NO usamos thread.replyAll:
-    // respondería también al remitente noreply@nfq.es —que no recibe correo— y rebotaba.
+    // Mismo patrón que los avisos programados (Avisos_Pases.gs): envío DIRECTO desde
+    // el grupo remitente del hub (_comun/Correo.gs) y asunto fijo por pase. Gmail agrupa
+    // los correos en el mismo hilo por asunto + participantes (From + To). NO usamos
+    // thread.replyAll (Cc raros y respuestas al remitente).
     // Mismo remitente visible que los avisos (AVISOS_CONFIG es global en el proyecto)
     // para que toda la conversación del pase se vea uniforme.
-    GmailApp.sendEmail(dest, asuntoHilo, plainText, {
-      htmlBody, name: AVISOS_CONFIG.REMITE, noReply: true
-    });
+    _correoUno(dest, asuntoHilo, plainText, htmlBody, { nombre: AVISOS_CONFIG.REMITE }, _correoRemitente());
   } catch (e) {
     console.error(e);
   }

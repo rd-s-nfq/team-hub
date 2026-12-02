@@ -241,7 +241,7 @@ function enviarRecordatorioPrueba() {
   const pendientes = noVotantes_(ss, fecha);
   enviarMail_(_hubResponsable(), '[PRUEBA] ' + asunto_(fecha, false),
     cuerpo_(pendientes.length ? pendientes : [{ nombre: 'equipo' }], fecha, false, lider_(ss, fecha)));
-  Logger.log('Prueba enviada a ' + _hubResponsable() + ' (remitente: ' + (_correoRemitente() || 'la cuenta del script') + ').');
+  Logger.log('Prueba enviada a ' + _hubResponsable() + ' (remitente: ' + _correoRemitenteTexto() + ').');
 }
 
 // ── Diagnóstico: qué haría el próximo disparo, sin enviar nada ────────────
@@ -265,7 +265,7 @@ function diagnosticarComidas() {
   const huerfanos = Object.keys(voto).filter(k => !delEquipo[k]).map(k => voto[k]);
   Logger.log('Ya han respondido (' + Object.keys(voto).length + '): ' + Object.keys(voto).map(k => voto[k]).join(', '));
   if (huerfanos.length) Logger.log('⚠ Votos con un nombre que no está en equipo.json (no cuentan como respondido): ' + huerfanos.join(', '));
-  Logger.log('Remitente: ' + (_correoRemitente() || 'la cuenta del script') + ' · un correo por pendiente');
+  Logger.log('Remitente: ' + _correoRemitenteTexto() + ' · un correo por pendiente');
   Logger.log('Cuota de correo restante hoy: ' + MailApp.getRemainingDailyQuota());
 }
 

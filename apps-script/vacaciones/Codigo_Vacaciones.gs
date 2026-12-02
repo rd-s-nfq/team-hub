@@ -2036,5 +2036,5 @@ function diagnosticar() {
   });
   Logger.log('Solicitudes pendientes: ' + _leerSolicitudes(ss).filter(function (s) { return s.estado === 'PENDIENTE'; }).length);
   Logger.log('Coordinadores (equipo.json): ' + _coordinadores().join(', '));
-  Logger.log('Cuota de correo restante hoy: ' + MailApp.getRemainingDailyQuota() + ' · remitente: ' + (_correoRemitente() || 'la cuenta del script'));
+  Logger.log('Cuota de correo restante hoy: ' + MailApp.getRemainingDailyQuota() + ' · remitente: ' + _correoRemitenteTexto());
 }

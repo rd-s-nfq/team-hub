@@ -68,9 +68,9 @@ var G_CONFIG = {
    (por eso los avisos de pases funcionan) pero Workspace RETIENE en
    silencio — sin rebote, sin error — el correo desde una dirección
    "noreply@<dominio>" inventada hacia buzones del propio dominio, y
-   nter.es también lo filtra. Los correos de Guardias van SIEMPRE desde la
-   cuenta que ejecuta el script (el remitente real, sin decorar): a
-   coordinación en el PARA y al solicitante directo. Si un envío falla, la
+   nter.es también lo filtra. Los correos de Guardias salen, como todos los
+   del hub, desde el grupo CORREO_REMITENTE (_comun/Correo.gs,
+   _correoEnviarJunto): a coordinación en el PARA y al solicitante directo. Si un envío falla, la
    web lo muestra (campo `aviso` de la respuesta) en vez de callarlo, y
    probarCorreo() lo comprueba desde el editor. */
 
@@ -474,17 +474,15 @@ function _avisarCoordinacionNuevaGuardia(g) {
   var html = _envoltorio((g.prueba ? '🧪 [PRUEBA] ' : '') + '📋 Nueva solicitud de guardia', g.persona + ' · ' + _fechaTxt(g.fecha), cuerpo);
   var asunto = (g.prueba ? '🧪 [PRUEBA] ' : '') + '[RDR Hub] Nueva solicitud de guardia — ' + g.persona + ' — ' + _fechaTxt(g.fecha);
   var texto = (g.prueba ? '[PRUEBA] ' : '') + 'Nueva solicitud de guardia de ' + g.persona + ' para el ' + _fechaTxt(g.fecha) + ' (' + g.horaEntrada + '-' + g.horaSalida + ').\n' + g.descripcion + '\nResuélvela en: ' + link;
-  // Desde la cuenta que ejecuta el script, coordinación en el PARA (ver
+  // Desde el grupo remitente del hub, coordinación en el PARA (ver
   // comentario de G_CONFIG). NO usar Session.getEffectiveUser() para mandarlo
   // "a uno mismo con copia oculta": pide el permiso userinfo.email, y si no está
   // autorizado Apps Script aborta la ejecución con su página HTML de
   // "Authorization is required" — la web veía "<!DOCTYPE…" y no salía ningún
   // correo. Responder va directo a quien solicitó.
-  var opciones = { htmlBody: html, name: G_CONFIG.REMITE };
+  var opciones = { nombre: G_CONFIG.REMITE };
   if (g.email) opciones.replyTo = g.email;
-  dest = _hubConCorreo(dest); // sin quien tiene «Sin correos» en Gestión de equipo
-  if (!dest.length) return;
-  GmailApp.sendEmail(dest.join(','), asunto, texto, opciones);
+  _correoEnviarJunto(dest, asunto, texto, html, opciones); // sin quien tiene «Sin correos»
 }
 
 function _avisarSolicitanteResolucion(g) {
@@ -517,10 +515,9 @@ function _avisarSolicitanteResolucion(g) {
   var asunto = (g.prueba ? '🧪 [PRUEBA] ' : '') + (aprobada ? '✅ Guardia aprobada — ' : '❌ Guardia rechazada — ') + _fechaTxt(g.fecha);
   var texto = (g.prueba ? '[PRUEBA] ' : '') + 'Tu guardia del ' + _fechaTxt(g.fecha) + ' ha sido ' + g.estado + '.'
     + (aprobada ? ' Importe: ' + g.importe + ' €.' : ' Motivo: ' + g.motivo + '.') + '\n' + link;
-  // Un solo destinatario: directo, desde la cuenta que ejecuta el script (sin
-  // noReply — ver comentario de G_CONFIG).
-  if (!_hubConCorreo(g.email).length) return; // «Sin correos» en Gestión de equipo
-  GmailApp.sendEmail(g.email, asunto, texto, { htmlBody: html, name: G_CONFIG.REMITE });
+  // Un solo destinatario, desde el grupo remitente del hub (sin noReply — ver
+  // comentario de G_CONFIG). «Sin correos» lo filtra _correoEnviarJunto.
+  _correoEnviarJunto(g.email, asunto, texto, html, { nombre: G_CONFIG.REMITE });
 }
 
 /* ─────────────────────────────────── Pruebas ─────────────────────────────────── */
@@ -535,6 +532,6 @@ function probarCorreo() {
   Logger.log('Coordinadores (equipo.json): ' + (dest.join(', ') || 'NINGUNO'));
   if (!dest.length) return;
   var html = _envoltorio('🧪 Prueba de correo de Guardias', '', '<p style="font-size:15px;">Si te llega este correo, los avisos de Guardias funcionan. Mira también en spam.</p>');
-  GmailApp.sendEmail(dest.join(','), '🧪 [PRUEBA] Guardias RDR · comprobación de correo', 'Si te llega este correo, los avisos de Guardias funcionan.', { htmlBody: html, name: G_CONFIG.REMITE });
+  _correoUno(dest.join(','), '🧪 [PRUEBA] Guardias RDR · comprobación de correo', 'Si te llega este correo, los avisos de Guardias funcionan.', html, { nombre: G_CONFIG.REMITE }, _correoRemitente());
   Logger.log('Enviado sin error a ' + dest.length + ' coordinadores. Si alguno no lo recibe, revisa su spam.');
 }
