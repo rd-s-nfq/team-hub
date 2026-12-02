@@ -10,7 +10,9 @@ import { ReactFlow, Background, BackgroundVariant, Controls, MiniMap, MarkerType
 import { rgba, activo } from "@/lib/ui";
 import { PALETTE } from "@/lib/palette";
 import { useTheme, useAccentMap } from "@/lib/theme";
-import { DATA_URL, C } from "../explorer/lib";
+import { C } from "../explorer/lib";
+import { cargarDatos, SinDatos } from "@/lib/datosLocales";
+import CargarDatos from "../CargarDatos";
 import { buildIndexes, buildGraph, procKey, procLabel, PROC_HEX, PROC_LABEL, buildMapHash, parseMapHash } from "./graph";
 import { nodeTypes } from "./nodes";
 import Selector from "./Selector";
@@ -107,6 +109,7 @@ export default function FlowMap() {
 
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
+  const [faltan, setFaltan] = useState(null); // datos de BBVA sin cargar en este navegador
   const [intento, setIntento] = useState(0);
 
   const [trail, setTrail] = useState([]); // paradas del viaje [{kind,id,label}]
@@ -116,11 +119,11 @@ export default function FlowMap() {
   useEffect(() => {
     let vivo = true;
     setError(false);
+    setFaltan(null);
     setData(null);
-    fetch(DATA_URL, { cache: "force-cache" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
-      .then((d) => vivo && setData(d))
-      .catch(() => vivo && setError(true));
+    cargarDatos(["procesos"])
+      .then(([d]) => vivo && setData(d))
+      .catch((e) => vivo && (e instanceof SinDatos ? setFaltan(e.faltan) : setError(true)));
     return () => { vivo = false; };
   }, [intento]);
 
@@ -251,7 +254,9 @@ export default function FlowMap() {
           )}
         </header>
 
-        {error ? (
+        {faltan ? (
+          <CargarDatos claves={["procesos"]} faltan={faltan} onCargado={() => setIntento((n) => n + 1)} />
+        ) : error ? (
           <ErrorState onRetry={() => setIntento((n) => n + 1)} />
         ) : (
           <>

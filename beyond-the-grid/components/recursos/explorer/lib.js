@@ -28,8 +28,6 @@ export const C = {
 // JSONs en public/ (con basePath de GitHub Pages). DATA es el dato técnico
 // completo (cadenas paso a paso, listeners, publicaciones); CLASIF es el eje
 // de 91 procesos con la clasificación oficial y el cajón desastre.
-export const DATA_URL = "/team-hub/recursos/procesos-rdr-data.json";
-export const CLASIF_URL = "/team-hub/recursos/clasificacion-rdr.json";
 
 // id especial del cajón desastre en la lista/hash (no colisiona con "P-xxx").
 export const CAJON_ID = "cajon";

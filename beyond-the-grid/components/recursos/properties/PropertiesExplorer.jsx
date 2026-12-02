@@ -5,15 +5,17 @@ import { Link } from "next-view-transitions";
 import { motion, useReducedMotion } from "framer-motion";
 import { PALETTE } from "@/lib/palette";
 import { useAccentMap } from "@/lib/theme";
-import { ACCENT, DATA_URL, prepare, matchItem, computeStats, topFeeds, passesFilters } from "./lib";
+import CargarDatos from "../CargarDatos";
+import { cargarDatos, SinDatos } from "@/lib/datosLocales";
+import { ACCENT, prepare, matchItem, computeStats, topFeeds, passesFilters } from "./lib";
 import Sidebar from "./Sidebar";
 import PropertyDetail from "./Detail";
 
 /* Properties GSProcess — catálogo consultable de los 510 ficheros .properties
    de RDR. Búsqueda rápida multi-campo (nombre, feed, messageType, JARs,
    scripts, workflows, variables Y contenido raw) + filtros combinables +
-   visor del fichero tal cual está escrito. Datos en
-   public/recursos/properties-data.json, cargados en cliente (~960 KB). */
+   visor del fichero tal cual está escrito. Los datos son de BBVA y no se publican:
+   cada persona carga properties-data.json en su navegador (lib/datosLocales.js). */
 
 const IconArrowLeft = (p) => (
   <svg width={p.size || 14} height={p.size || 14} viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -79,6 +81,7 @@ export default function PropertiesExplorer() {
 
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
+  const [faltan, setFaltan] = useState(null); // datos de BBVA sin cargar en este navegador
   const [intento, setIntento] = useState(0);
 
   const [query, setQuery] = useState("");
@@ -90,11 +93,11 @@ export default function PropertiesExplorer() {
   useEffect(() => {
     let vivo = true;
     setError(false);
+    setFaltan(null);
     setData(null);
-    fetch(DATA_URL, { cache: "force-cache" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
-      .then((d) => vivo && setData(prepare(d)))
-      .catch(() => vivo && setError(true));
+    cargarDatos(["properties"])
+      .then(([d]) => vivo && setData(prepare(d)))
+      .catch((e) => vivo && (e instanceof SinDatos ? setFaltan(e.faltan) : setError(true)));
     return () => { vivo = false; };
   }, [intento]);
 
@@ -158,7 +161,9 @@ export default function PropertiesExplorer() {
           )}
         </header>
 
-        {error ? (
+        {faltan ? (
+          <CargarDatos claves={["properties"]} faltan={faltan} onCargado={() => setIntento((n) => n + 1)} />
+        ) : error ? (
           <ErrorState onRetry={() => setIntento((n) => n + 1)} />
         ) : !data ? (
           <Skeleton />

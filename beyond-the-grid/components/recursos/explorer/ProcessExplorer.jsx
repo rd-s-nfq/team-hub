@@ -7,10 +7,12 @@ import { PALETTE } from "@/lib/palette";
 import { activo } from "@/lib/ui";
 import { useAccentMap } from "@/lib/theme";
 import {
-  C, DATA_URL, CLASIF_URL, CAJON_ID, cxColor,
+  C, CAJON_ID, cxColor,
   buildDataIndex, buildClasifIndex, matchProceso, matchCajon, buildHash, parseHash,
 } from "./lib";
 import { ExplorerActions } from "./ui";
+import CargarDatos from "../CargarDatos";
+import { cargarDatos, SinDatos } from "@/lib/datosLocales";
 import Sidebar from "./Sidebar";
 import { ProcesoDetail, CajonDetail } from "./Details";
 
@@ -113,6 +115,7 @@ export default function ProcessExplorer() {
   const [data, setData] = useState(null); //     procesos-rdr-data.json
   const [clasif, setClasif] = useState(null); // clasificacion-rdr.json
   const [error, setError] = useState(false);
+  const [faltan, setFaltan] = useState(null); // datos de BBVA sin cargar en este navegador
   const [intento, setIntento] = useState(0);
 
   const [eje, setEje] = useState("todos"); // todos | BATCH | ONLINE
@@ -131,18 +134,16 @@ export default function ProcessExplorer() {
   useEffect(() => {
     let vivo = true;
     setError(false);
+    setFaltan(null);
     setData(null);
     setClasif(null);
-    Promise.all([
-      fetch(DATA_URL, { cache: "force-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status)))),
-      fetch(CLASIF_URL, { cache: "force-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status)))),
-    ])
+    cargarDatos(["procesos", "clasificacion"])
       .then(([d, c]) => {
         if (!vivo) return;
         setData(d);
         setClasif(c);
       })
-      .catch(() => vivo && setError(true));
+      .catch((e) => vivo && (e instanceof SinDatos ? setFaltan(e.faltan) : setError(true)));
     return () => { vivo = false; };
   }, [intento]);
 
@@ -430,7 +431,9 @@ export default function ProcessExplorer() {
           )}
         </header>
 
-        {error ? (
+        {faltan ? (
+          <CargarDatos claves={["procesos", "clasificacion"]} faltan={faltan} onCargado={() => setIntento((n) => n + 1)} />
+        ) : error ? (
           <ErrorState onRetry={() => setIntento((n) => n + 1)} />
         ) : !ready ? (
           <Skeleton />

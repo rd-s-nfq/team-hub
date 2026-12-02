@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Genera public/recursos/clasificacion-rdr.json.
+"""Genera clasificacion-rdr.json (para cargarlo en Recursos → Process Explorer).
+
+Las fuentes son datos internos de BBVA y NO están en el repositorio (que es público):
+se ponen en local, en las rutas de abajo (ignoradas por git), y el resultado se carga
+en el navegador desde la propia página (lib/datosLocales.js).
 
 Cruza cuatro fuentes:
   - data/clasificacion-procesos-rdr.html  (clasificación oficial: 91 procesos, 8 categorías)

@@ -1,0 +1,5 @@
+
+# Datos internos de BBVA (Control-M, properties de GSProcess, su clasificación): NUNCA en el repositorio,
+# que es público. Se cargan en el navegador desde la página de Recursos (lib/datosLocales.js).
+beyond-the-grid/data/
+beyond-the-grid/public/recursos/*.json

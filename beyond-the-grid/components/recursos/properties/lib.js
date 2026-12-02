@@ -1,11 +1,10 @@
 // Helpers puros del catálogo Properties GSProcess (510 ficheros .properties).
-// Los datos viven en public/recursos/properties-data.json y se cargan en
-// cliente (~960 KB): aquí se preparan índices en minúsculas UNA vez para que
+// Los datos son de BBVA y NO se publican: cada persona los carga en su navegador
+// (lib/datosLocales.js, ~960 KB). Aquí se preparan índices en minúsculas UNA vez para que
 // la búsqueda multi-campo (incluido el contenido raw) sea instantánea.
 import { PALETTE } from "@/lib/palette";
 
 export const ACCENT = PALETTE.canary; // acento de esta página
-export const DATA_URL = "/team-hub/recursos/properties-data.json";
 
 /* javas/scripts/workflows llegan como "A.jar; B.jar" (a veces con comas);
    variablesGlobales usa " | " como separador. */
