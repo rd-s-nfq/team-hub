@@ -48,12 +48,12 @@ Trabajas con **Pablo** (NFQ), que gestiona el equipo **RDR-NFQ** en BBVA CIB (Re
 - **GitHub solo por `gh api` (REST).** El MCP de GitHub ya no existe, y `gh pr` y `gh issue` no funcionan.
 
 ### Cambio de organización (hecho el 2 de diciembre)
-El repositorio y `pases-datos` pasaron de **`rdr-nfq`** a **`rd-s-nfq`** (`rd-s-nfq/team-hub` y `rd-s-nfq/pases-datos`). La web queda en **`https://rd-s-nfq.github.io/team-hub/`**. Se actualizaron todas las referencias en el commit `109304d`: web, Apps Script, RDR Coding (también el workflow y los enlaces del `.vsix`/`.exe`), CLAUDE.md, TRASPASO.md, los README y `old/index.html`. Desde **RDR Coding 2.7.2**, un `config.json` personal que aún apunte a `rdr-nfq/...` se pasa solo a `rd-s-nfq/...` al arrancar (`Config.__init__` en `mp/config.py`, con su prueba). La CI de ese commit pasó entera (web, Apps Script, `.vsix` y `.exe`).
+El repositorio y `pases-datos` pasaron de **`rdr-nfq`** a **`rd-s-nfq`** (`rd-s-nfq/team-hub` y `rd-s-nfq/pases-datos`). La web queda en **`https://rd-s-nfq.github.io/team-hub/`**. Se actualizaron todas las referencias en el commit `b2d32e5`: web, Apps Script, RDR Coding (también el workflow y los enlaces del `.vsix`/`.exe`), CLAUDE.md, TRASPASO.md, los README y `old/index.html`. Desde **RDR Coding 2.7.2**, un `config.json` personal que aún apunte a `rdr-nfq/...` se pasa solo a `rd-s-nfq/...` al arrancar (`Config.__init__` en `mp/config.py`, con su prueba). La CI de ese commit pasó entera (web, Apps Script, `.vsix` y `.exe`).
 
 Lo que queda del cambio:
 - **Google: hecho (2 dic).** El cliente OAuth de la web (client id en `AuthGate.jsx`) ya tiene el origen `https://rd-s-nfq.github.io` y el inicio de sesión funciona. GitHub Pages no redirige la URL antigua.
 - **Apps Script:** pegar todos los `.gs` que cambió la migración y hacer **Nueva versión** (ver §6). Mientras un fichero no esté pegado, sigue leyendo de la URL antigua, que ya no responde (por eso Gestión de equipo falló con «Dirección no disponible: https://api.github.com/repos/rdr-nfq/team-hub/...» hasta que se pegó `equipo/Codigo_Equipo.gs` el 2 dic).
-- **Tokens:** `GITHUB_TOKEN` sigue valiendo tras el cambio (Gestión de equipo volvió a guardar el 2 dic, commit `26eb799`).
+- **Tokens:** `GITHUB_TOKEN` sigue valiendo tras el cambio (Gestión de equipo volvió a guardar el 2 dic, commit `4a86a6c`).
 - Una sesión cuyo repositorio sea `rdr-nfq/team-hub` no puede añadir `rd-s-nfq/team-hub`, porque los dos se llaman `team-hub`. Trabaja siempre en una sesión abierta con **`rd-s-nfq/team-hub`**.
 - Las únicas menciones a `rdr-nfq` que quedan son a propósito: la migración de `mp/config.py`, su prueba y este fichero (más la copia generada `monitor-pases/vscode/motor/`, en `.gitignore`).
 
@@ -87,7 +87,7 @@ Lo que queda del cambio:
   - `sinCorreos`: no recibe ningún correo del hub (ver §6). El resto de la web le funciona igual.
 - **Enlaces:** `public/links/links.json` es la fuente única. `hubBackend` es la URL `/exec` del proyecto de Apps Script; las claves `*Backend` llevan `app`. También están las carpetas de evidencias por equipo, `pasesSheet`, etc.
 - **Soporte:** «¿Ves algo incorrecto? rd.surveillance-support@nfq.es» va en el pie de todas las páginas y en la pantalla de acceso (`lib/soporte.js`; el asunto lleva la página). Las formaciones en HTML de `public/formacion/*.html` **no** lo llevan todavía.
-- **Recursos** (`/recursos`: Process Explorer, Mapa de flujos y Properties GSProcess): **los datos son de BBVA (Control-M y properties) y NO están en el repositorio** (que es público; quitados del historial el 2 dic). Cada persona carga los `.json` desde la carpeta privada del equipo y quedan solo en su navegador (IndexedDB; `lib/datosLocales.js`, `components/recursos/CargarDatos.jsx`). `.gitignore` impide volver a subirlos (`beyond-the-grid/data/`, `public/recursos/*.json`); `scripts/build-clasificacion.py` funciona en local con ellos.
+- **Recursos** (`/recursos`: Process Explorer, Mapa de flujos y Properties GSProcess): **los datos son de BBVA (Control-M y properties) y NO están en el repositorio** (que es público). El 2 dic se borraron del historial con `git filter-repo`: se reescribieron `main` y la rama de la sesión (force push con permiso de Pablo), así que **cambiaron los SHA de todos los commits** anteriores. Cada persona carga los `.json` desde la carpeta privada del equipo y quedan solo en su navegador (IndexedDB; `lib/datosLocales.js`, `components/recursos/CargarDatos.jsx`). `.gitignore` impide volver a subirlos (`beyond-the-grid/data/`, `public/recursos/*.json`); `scripts/build-clasificacion.py` funciona en local con ellos.
 - **Pases Calendados** (`components/pases/`): hoja de preparación (`HojaPase.jsx`) con paquetes (DPs), orden de ejecución, checks y fases. El backend es `apps-script/pases/`. Tiene el botón **«Importar DPs»** (ver §8).
 - **Time Report** (`components/timereport/`):
   - los tres equipos tienen datos y carpetas de evidencias separados;
@@ -278,13 +278,18 @@ Desde el 2 de diciembre (RDR Coding 2.8.0) **no hay ninguna conexión** entre la
 ## 10. Pendientes y preguntas abiertas
 
 **Le toca a Pablo:**
+00. **Terminar la limpieza del historial** (la sesión no puede tocar otras ramas ni etiquetas). En GitHub:
+  - borrar las ramas `claude/determined-hopper-2stp5m`, `claude/project-thread-66nc5h` y `claude/web-repo-analysis-3efg9r`;
+  - borrar la release y la etiqueta `monitor-pases` y relanzar el workflow «RDR Coding» (*Run workflow*), que las vuelve a crear;
+  - pedir a GitHub Support que purgue la PR #1 y las vistas en caché de los commits antiguos;
+  - volver a clonar el repositorio en su equipo (los clones antiguos tienen el historial viejo).
 0. **Urgente:** hasta que `rd.surveillance@nfq.es` esté verificado en «Enviar como» de su Gmail **no sale ningún correo del hub** (ver §6). Luego: quitar `rdr.surveillance@nfq.es`, borrar o cambiar la propiedad `CORREO_REMITENTE` si existe, pegar `_comun/Correo.gs`, `guardias/Codigo_Guardias.gs`, `pases/Avisos_Pases.gs`, `pases/Codigo_Pases.gs`, `comidas/Comidas_Recordatorios.gs` y `vacaciones/Codigo_Vacaciones.gs` + **Nueva versión**, y ejecutar `probarRemitente` (solo le llega a él).
 1. Pegar en el Apps Script los ficheros de §6 (mejor todo `apps-script/`) y hacer **Nueva versión**. **Imprescindible `equipo/Codigo_Equipo.gs` (2 dic, lista de consulta)**: sin él la lista de consulta no se guarda (la web avisa). El 2 dic pegó al menos `equipo/Codigo_Equipo.gs` (Gestión de equipo ya guarda); falta confirmar el resto y `timereport/Codigo_TimeReport.gs` con el aviso del día 1.
 2. Pegar también `pases/Codigo_Pases.gs` y `_comun/Hub.gs` (2 dic, sin «Traer de RDR Coding») y **borrar `pases/RdrCoding_Pases.gs` del proyecto**. Si existe la propiedad `PASES_DATOS_TOKEN`, borrarla. El repositorio `rd-s-nfq/pases-datos` ya no se usa: archivarlo o borrarlo cuando quiera.
 3. Instalar RDR Coding 2.9.0 en la VDI (y que lo instale el equipo).
 4. Homologación: entregar `monitor-pases/SEGURIDAD.md` junto con el `.vsix`. Si piden firma de código, hace falta el certificado de la empresa.
 
-**Te toca a ti:** nada abierto. (Comprobado el 2 dic: el despliegue de la web de `109304d` y la release de RDR Coding 2.7.2 pasaron en `rd-s-nfq/team-hub`. `deploy.yml` solo corre si se toca `beyond-the-grid/`.)
+**Te toca a ti:** nada abierto. (Comprobado el 2 dic: el despliegue de la web de `b2d32e5` y la release de RDR Coding 2.7.2 pasaron en `rd-s-nfq/team-hub`. `deploy.yml` solo corre si se toca `beyond-the-grid/`.)
 
 **Preguntas abiertas a Pablo (no bloquean):**
 - La clave exacta del número de paquete en `build.properties`. La app la detecta, pero no está confirmada.
