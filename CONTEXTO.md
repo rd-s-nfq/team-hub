@@ -139,6 +139,7 @@ Lo que queda del cambio:
 - **Correo:**
   - `_comun/Correo.gs` envía todo con `_correoEnviar`, que filtra a quien tiene `sinCorreos: true` en `equipo.json` (`_hubConCorreo`, caché de 10 minutos; si no puede leer el JSON, no filtra).
   - Guardias también filtra.
+  - **Remitente (2 dic):** desde las ~12:30 Gmail rebota todo lo que sale como `rdr.surveillance@nfq.es` («Ya no tienes acceso a rdr.surveillance@nfq.es»): el alias sigue en «Enviar como» de la cuenta de Pablo, así que `_correoRemitente()` lo usa, la API acepta el envío y luego Gmail lo devuelve; **el destinatario no recibe nada** y el rebote le llega a Pablo. Afecta a todo lo que pasa por `Correo.gs` (no a Guardias ni Pases, que usan la cuenta). Arreglo inmediato: quitar ese alias de «Enviar como» (sale desde la cuenta). Para volver al grupo: alias nuevo/verificado + propiedad `CORREO_REMITENTE`, y `probarRemitente`.
   - Los avisos de Pases van a un buzón de grupo de BBVA (`desarrollos.nfq.rdr.group@bbva.com`), y ahí no se puede filtrar por persona.
 - **Ficheros que Pablo puede no haber pegado aún.** Desde el 30 de noviembre cambiaron:
   - `pases/RdrCoding_Pases.gs` (nuevo) y `pases/Codigo_Pases.gs`;
@@ -261,6 +262,7 @@ Hasta el 30 de noviembre la web no leía nada de `pases-datos`. Ahora:
 ## 10. Pendientes y preguntas abiertas
 
 **Le toca a Pablo:**
+0. **Urgente:** los correos del hub no llegan (rebote de `rdr.surveillance@nfq.es`, ver §6). Quitar el alias de «Enviar como» o recuperar el acceso al grupo.
 1. Pegar en el Apps Script los ficheros de §6 (mejor todo `apps-script/`) y hacer **Nueva versión**. **Imprescindible `equipo/Codigo_Equipo.gs` (2 dic, lista de consulta)**: sin él la lista de consulta no se guarda (la web avisa). El 2 dic pegó al menos `equipo/Codigo_Equipo.gs` (Gestión de equipo ya guarda); falta confirmar el resto y `timereport/Codigo_TimeReport.gs` con el aviso del día 1.
 2. Crear la propiedad `PASES_DATOS_TOKEN`: token de `rd-s-nfq/pases-datos`, Contents Read-only.
 
