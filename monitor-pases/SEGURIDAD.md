@@ -149,7 +149,7 @@ No hay telemetría, ni registro remoto, ni actualizaciones automáticas.
 - **En tiempo de ejecución, ninguna dependencia externa:**
   - Python, solo librería estándar;
   - el plugin, sin `node_modules`;
-  - la interfaz trae Preact + htm y las fuentes dentro, con su **huella SHA-256** en `web/vendor/LICENCIAS.txt`, que la prueba `test_terceros_sin_cambios` comprueba.
+  - la interfaz trae Preact + htm y las fuentes dentro, con su **huella SHA-256** en `web/vendor/LICENCIAS.txt`, que la prueba `test_terceros_sin_cambios` comprueba. `.gitattributes` impide que git cambie sus saltos de línea en Windows, así que el fichero empaquetado es byte a byte el revisado.
 - La CI (`.github/workflows/monitor-pases.yml`):
   - fija las acciones de terceros **por commit**, no por etiqueta;
   - usa versiones fijas de `pyinstaller==6.11.1` y `@vscode/vsce@3.2.1`;
