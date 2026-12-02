@@ -12,7 +12,7 @@ Qué está hoy a nombre de la persona responsable (Pablo) y hay que pasar:
 | Proyecto Apps Script único | script.google.com | Es propietario; la web app se ejecuta «como» quien la implementa |
 | Disparadores (recordatorios, avisos, caché…) | Proyecto Apps Script | Son de quien los crea; cada uno solo ve y borra los suyos |
 | 6 hojas de datos | «Mi unidad» de Pablo | Es propietario: Comidas_RDR, Control - RDR BBVA, Pases_Calendados_NFQ, Retrospectiva RDR, RDR Guardias (datos), RDR TimeReport Web (datos) |
-| Remitente `rdr.surveillance@nfq.es` | Gmail de Pablo | El alias «Enviar como» está en su cuenta |
+| Remitente `rd.surveillance@nfq.es` | Gmail de Pablo | El alias «Enviar como» está en su cuenta |
 | Token de GitHub (`GITHUB_TOKEN`) | Propiedades del script | Lo generó su usuario de GitHub |
 | Responsable del hub (pruebas y respuestas de comidas) | Propiedad `HUB_RESPONSABLE` | Por defecto, su email |
 
@@ -32,7 +32,7 @@ de vacaciones.
       `CLAVE_EQUIPO`), o acordar una nueva (paso 3).
 - [ ] **GitHub**: invitarla a la organización `rd-s-nfq` como **Owner** (o, como
       mínimo, *Admin* del repositorio `team-hub`). Settings → People → Invite.
-- [ ] **Grupo de Google** `rdr.surveillance@nfq.es`: hacerla **Propietaria**
+- [ ] **Grupo de Google** `rd.surveillance@nfq.es`: hacerla **Propietaria**
       (groups.google.com → el grupo → Miembros).
 - [ ] **Calendario de vacaciones** (el de `V_CONFIG.CALENDARIO_ID`): compartirlo
       con ella con «Hacer cambios y gestionar el uso compartido».
@@ -59,7 +59,7 @@ sustituyera por otra, basta con la propiedad del script `<CLAVE>_SPREADSHEET_ID`
 ## 2. Remitente de los correos (la nueva responsable)
 
 1. Gmail → ⚙ Ver todos los ajustes → **Cuentas** → «Enviar correo como» →
-   Añadir otra dirección: `rdr.surveillance@nfq.es`, con «Tratar como alias».
+   Añadir otra dirección: `rd.surveillance@nfq.es`, con «Tratar como alias».
 2. Llega un código de verificación **al grupo**. Para que no le llegue a todo
    el equipo: en el grupo, poner antes la moderación en «Moderar todos los
    mensajes» y permitir publicar a «Cualquier usuario de la Web»; el correo
@@ -94,7 +94,7 @@ sustituyera por otra, basta con la propiedad del script `<CLAVE>_SPREADSHEET_ID`
    `enviarRecordatorio`, `revisarAvisosProgramados`, `syncCertificates`,
    `enviarRecordatorioTR`, `precalentarCache` y 2 de `vacacionesAlCambiarExcel`)
    y la línea «Responsable del hub: <su email> · ejecuta el script: <su email>».
-9. **`probarRemitente`**: le llega una prueba desde rdr.surveillance@nfq.es con
+9. **`probarRemitente`**: le llega una prueba desde rd.surveillance@nfq.es con
    emojis en el asunto.
 
 **Implementación nueva (para que la web se ejecute con su cuenta):**
@@ -135,7 +135,7 @@ sustituyera por otra, basta con la propiedad del script `<CLAVE>_SPREADSHEET_ID`
 
 - [ ] GitHub → Settings → Developer settings → Fine-grained tokens: **revocar**
       su token del hub.
-- [ ] Gmail: quitar el alias `rdr.surveillance@nfq.es` de «Enviar como».
+- [ ] Gmail: quitar el alias `rd.surveillance@nfq.es` de «Enviar como».
 - [ ] Gestión de equipo: quitarle «Coordinador» (o darle de baja).
 - [ ] Grupo, organización de GitHub, calendario y carpetas: quitar sus
       permisos si deja el equipo.
@@ -145,7 +145,7 @@ sustituyera por otra, basta con la propiedad del script `<CLAVE>_SPREADSHEET_ID`
 ## Comprobación final
 
 - [ ] `diagnosticarHub` (ejecutado por la nueva responsable): 7 hojas OK,
-      11 disparadores, remitente rdr.surveillance@nfq.es, responsable = ella.
+      11 disparadores, remitente rd.surveillance@nfq.es, responsable = ella.
 - [ ] La web funciona con `hubBackend` apuntando a su implementación.
 - [ ] Un recordatorio de comidas (lun/mar/mié) llega una sola vez y desde el grupo.
 - [ ] Gestión de equipo guarda (su token de GitHub funciona).

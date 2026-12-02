@@ -24,7 +24,7 @@ Es la herramienta interna del equipo, no un escaparate: no se diseña para impre
 
 - Portátiles corporativos, a menudo con poca potencia; existe un modo ligero (`html.rdr-lite`, `hooks/useLowPower.js`).
 - Acceso restringido a la lista de `public/equipo/equipo.json` (Google Sign-In); el rol de coordinador desbloquea páginas adicionales. La lista de **consulta** (aparte del equipo, solo nombre y correo de NFQ; se puede dar de alta en bloque) solo entra en Formación (Equipo y Proyectos se ven bloqueados) y «Sin correos» deja a una persona del equipo sin ningún correo del hub (Gestión de equipo).
-- Datos en hojas de Google detrás de un único proyecto Apps Script (`apps-script/`, URL `/exec` en `links.json`); correos desde `rdr.surveillance@nfq.es`.
+- Datos en hojas de Google detrás de un único proyecto Apps Script (`apps-script/`, URL `/exec` en `links.json`); correos desde `rd.surveillance@nfq.es`.
 - Rituales: comida de los jueves, time report quincenal, retrospectivas, pases calendados por entorno, calendario anual de vacaciones.
 
 ## Capabilities and Constraints
