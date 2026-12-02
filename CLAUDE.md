@@ -1,5 +1,7 @@
 # CLAUDE.md — BBVA × NFQ · Presentaciones HTML
 
+> 🧭 **Antes de responder, lee `CONTEXTO.md`** (raíz del repositorio): con quién trabajas y cómo, decisiones ya tomadas, pendientes, historial, artefactos y cómo comprobar lo visual. Mantenlo al día al terminar cada encargo.
+
 Guía para que Claude (Claude Code, claude.ai Projects o cualquier agente) trabaje con este repositorio: identidad visual de presentaciones HTML que **NFQ** produce para **BBVA**.
 
 > ⚠️ Esto NO es el manual oficial completo de BBVA. Es un subset adaptado a presentaciones internas/de cliente. Solo presentaciones — no carteles, packaging ni publicidad.
