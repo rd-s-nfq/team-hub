@@ -52,7 +52,7 @@ El repositorio y `pases-datos` pasaron de **`rdr-nfq`** a **`rd-s-nfq`** (`rd-s-
 Lo que queda del cambio:
 - **Google: hecho (2 dic).** El cliente OAuth de la web (client id en `AuthGate.jsx`) ya tiene el origen `https://rd-s-nfq.github.io` y el inicio de sesión funciona. GitHub Pages no redirige la URL antigua.
 - **Apps Script:** pegar todos los `.gs` que cambió la migración y hacer **Nueva versión** (ver §6). Hasta entonces, los backends siguen leyendo `equipo.json` y `links.json` de la URL antigua y Gestión de equipo escribe en `rdr-nfq/team-hub`. Confirmado el 2 dic: guardar en Gestión de equipo falla con «Dirección no disponible: https://api.github.com/repos/rdr-nfq/team-hub/...» (el nombre antiguo ya no responde).
-- **Tokens:** los fine-grained se crearon con propietario `rdr-nfq`. Comprobar que `GITHUB_TOKEN` sigue valiendo (guardar algo en Gestión de equipo); si falla, crearlo otra vez con propietario `rd-s-nfq`.
+- **Tokens:** `GITHUB_TOKEN` sigue valiendo tras el cambio (Gestión de equipo volvió a guardar el 2 dic, commit `26eb799`).
 - Una sesión cuyo repositorio sea `rdr-nfq/team-hub` no puede añadir `rd-s-nfq/team-hub`, porque los dos se llaman `team-hub`. Trabaja siempre en una sesión abierta con **`rd-s-nfq/team-hub`**.
 - Las únicas menciones a `rdr-nfq` que quedan son a propósito: la migración de `mp/config.py`, su prueba y este fichero (más la copia generada `monitor-pases/vscode/motor/`, en `.gitignore`).
 
@@ -260,9 +260,8 @@ Hasta el 30 de noviembre la web no leía nada de `pases-datos`. Ahora:
 ## 10. Pendientes y preguntas abiertas
 
 **Le toca a Pablo:**
-1. Pegar en el Apps Script los ficheros de §6 (mejor todo `apps-script/`) y hacer **Nueva versión**.
+1. Pegar en el Apps Script los ficheros de §6 (mejor todo `apps-script/`) y hacer **Nueva versión**. El 2 dic pegó al menos `equipo/Codigo_Equipo.gs` (Gestión de equipo ya guarda); falta confirmar el resto y `timereport/Codigo_TimeReport.gs` con el aviso del día 1.
 2. Crear la propiedad `PASES_DATOS_TOKEN`: token de `rd-s-nfq/pases-datos`, Contents Read-only.
-3. Comprobar que `GITHUB_TOKEN` sigue funcionando tras el cambio de organización (ver §2).
 
 **Te toca a ti:** nada abierto. (Comprobado el 2 dic: el despliegue de la web de `109304d` y la release de RDR Coding 2.7.2 pasaron en `rd-s-nfq/team-hub`. `deploy.yml` solo corre si se toca `beyond-the-grid/`.)
 
