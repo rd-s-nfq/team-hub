@@ -17,7 +17,7 @@ la URL (`lib/links.js`).
 | `_comun/` | `Hub.gs` (reparto, ids de las hojas, `autorizar`, `instalarDisparadores`, `diagnosticarHub`), `Correo.gs` (envío de correos) | — | — | `hubBackend` |
 | `comidas/` | `Codigo_Comidas.gs`, `Comidas_Recordatorios.gs` | `comidas` | `/comidas` | `comidasBackend` |
 | `control/` | `Codigo_Control.gs` (ver `control/README.md`) | `control` | `/simulador`, `/capacidad` | `controlBackend` |
-| `equipo/` | `Codigo_Equipo.gs` | `equipo` | `/equipo-gestion` | `equipoBackend` |
+| `equipo/` | `Codigo_Equipo.gs` (equipo.json: `team` y la lista `consulta`, solo Formación) | `equipo` | `/equipo-gestion` | `equipoBackend` |
 | `formaciones/` | `Codigo_Formaciones.gs` (certificados de Drive → hoja → progreso) | `formaciones` | `/formacion/equipo`, progreso de cada uno | `formacionesBackend` |
 | `guardias/` | `Codigo_Guardias.gs` | `guardias` | `/guardias`, `/guardias-gestion` | `guardiasBackend` |
 | `ofertas/` | `Codigo_Ofertas.gs` | `ofertas` | `/ofertas` | `ofertasBackend` |

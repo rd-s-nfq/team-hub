@@ -10,7 +10,7 @@ import {
 } from "react";
 import Script from "next/script";
 import { normEmail } from "@/lib/email";
-import { equiposDe, esActivo, EQUIPO_DEFECTO } from "@/lib/equipos";
+import { equiposDe, esActivo, EQUIPO_DEFECTO, consultaDe } from "@/lib/equipos";
 import { SOPORTE, mailtoSoporte } from "@/lib/soporte";
 
 /**
@@ -111,7 +111,8 @@ export default function AuthGate({ children, onAuthed }) {
     async function loadTeam() {
       try {
         const eq = await fetch(EQUIPO_URL, { cache: "no-store" }).then((r) => r.json());
-        team.current = eq.team || [];
+        // El equipo y, detrás, la lista de consulta (solo Formación).
+        team.current = [...(eq.team || []), ...consultaDe(eq)];
       } catch {
         team.current = [];
       }

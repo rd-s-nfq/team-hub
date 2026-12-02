@@ -2679,7 +2679,7 @@ window.CertSystem = (function() {
       const res = await fetch('../equipo/equipo.json', { cache: 'no-cache' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
-      teamCache = data.team || [];
+      teamCache = (data.team || []).concat(data.consulta || []); // equipo + lista de consulta (solo Formación)
       return teamCache;
     } catch (e) {
       console.error('No se pudo cargar el equipo:', e);

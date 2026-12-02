@@ -7,6 +7,7 @@
 import { NIVELES, FORMACIONES, isDisponible } from "./formaciones";
 import { mismoEmail } from "./email";
 import { urlDe } from "./links";
+import { personasFormacion } from "./equipos";
 
 const LS_PREFIX = "rdr_prog_";
 const REMOTE_PREFIX = "rdr_remote_"; // caché SWR del progreso real del backend
@@ -100,7 +101,7 @@ export async function cargarRemoto(email) {
     ]);
     const url = urlDe(L, "formacionesBackend");
     if (!url) return new Set();
-    const team = (eq && eq.team) || [];
+    const team = personasFormacion(eq);
     const me = team.find((p) => mismoEmail(p.email, email));
     if (!me) return new Set();
     const data = await fetch(url, { method: "GET" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);

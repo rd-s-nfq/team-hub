@@ -32,3 +32,15 @@ export function equipoTRDe(m) {
   const v = String((m && m.equipoTR) || "").trim().toLowerCase();
   return eqs.includes(v) ? v : eqs[0];
 }
+
+/** Lista de CONSULTA de equipo.json (solo Formación), separada del equipo:
+    [{id, nombre, email}]. Entran solo a Formación (soloConsulta) y no cuentan
+    para nada del equipo (Time Report, vacaciones, correos…). */
+export function consultaDe(eq) {
+  return ((eq && eq.consulta) || [])
+    .filter((c) => c && c.email)
+    .map((c) => ({ id: c.id, nombre: c.nombre, email: c.email, soloConsulta: true }));
+}
+
+/** Quien puede hacer formaciones: el equipo activo y la lista de consulta. */
+export const personasFormacion = (eq) => [...((eq && eq.team) || []).filter(esActivo), ...consultaDe(eq)];

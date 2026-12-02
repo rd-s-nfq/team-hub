@@ -51,7 +51,7 @@ El repositorio y `pases-datos` pasaron de **`rdr-nfq`** a **`rd-s-nfq`** (`rd-s-
 
 Lo que queda del cambio:
 - **Google: hecho (2 dic).** El cliente OAuth de la web (client id en `AuthGate.jsx`) ya tiene el origen `https://rd-s-nfq.github.io` y el inicio de sesión funciona. GitHub Pages no redirige la URL antigua.
-- **Apps Script:** pegar todos los `.gs` que cambió la migración y hacer **Nueva versión** (ver §6). Hasta entonces, los backends siguen leyendo `equipo.json` y `links.json` de la URL antigua y Gestión de equipo escribe en `rdr-nfq/team-hub`. Confirmado el 2 dic: guardar en Gestión de equipo falla con «Dirección no disponible: https://api.github.com/repos/rdr-nfq/team-hub/...» (el nombre antiguo ya no responde).
+- **Apps Script:** pegar todos los `.gs` que cambió la migración y hacer **Nueva versión** (ver §6). Mientras un fichero no esté pegado, sigue leyendo de la URL antigua, que ya no responde (por eso Gestión de equipo falló con «Dirección no disponible: https://api.github.com/repos/rdr-nfq/team-hub/...» hasta que se pegó `equipo/Codigo_Equipo.gs` el 2 dic).
 - **Tokens:** `GITHUB_TOKEN` sigue valiendo tras el cambio (Gestión de equipo volvió a guardar el 2 dic, commit `26eb799`).
 - Una sesión cuyo repositorio sea `rdr-nfq/team-hub` no puede añadir `rd-s-nfq/team-hub`, porque los dos se llaman `team-hub`. Trabaja siempre en una sesión abierta con **`rd-s-nfq/team-hub`**.
 - Las únicas menciones a `rdr-nfq` que quedan son a propósito: la migración de `mp/config.py`, su prueba y este fichero (más la copia generada `monitor-pases/vscode/motor/`, en `.gitignore`).
@@ -77,11 +77,12 @@ Lo que queda del cambio:
 
 - **Stack:** Next.js (export estático a `out/`), React y Tailwind. Las fuentes son Source Serif 4 (titulares) y Lato. Los colores BBVA son variables CSS por tema: `text-sand`, `text-serene`, `bg-midnight`… cambian entre oscuro y claro; Electric `#001391` es fijo. `lib/palette.js` tiene los hex y `lib/theme.js` tiene `useAccentMap()` para usar un acento como texto legible en tema claro.
 - **Compilar:** `cd beyond-the-grid && npx next build` (dos o tres minutos). No hay ESLint configurado; la compilación hace de comprobación.
-- **Acceso:** `components/chrome/AuthGate.jsx`. Google Sign-In y la lista de `public/equipo/equipo.json` (`team`: id, nombre, email, emailBBVA, track, coordinador, equipos, equipoTR, activo, **soloConsulta**, **sinCorreos**). Ese JSON lo edita `/equipo-gestion` a través del Apps Script `equipo` con `GITHUB_TOKEN`.
+- **Acceso:** `components/chrome/AuthGate.jsx`. Google Sign-In y la lista de `public/equipo/equipo.json` con **dos listas separadas**: `team` (id, nombre, email, emailBBVA, track, coordinador, equipos, equipoTR, activo, **sinCorreos**) y **`consulta`** (id, nombre, email: solo Formación). Ese JSON lo edita `/equipo-gestion` a través del Apps Script `equipo` con `GITHUB_TOKEN`.
+- **Gestión de equipo** (`components/coordinacion/EquipoGestionRoute.jsx`, rehecha el 2 dic): pestañas **Equipo** y **Consulta** con buscador. Equipo es una lista compacta agrupada por equipo principal (correo, «+MA/+CS» con sus otros equipos, track); al desplegar a alguien se edita toda su configuración. Consulta tiene solo nombre y correo de NFQ y **«Añadir en bloque»** (pegar una lista: «Nombre, correo», «Nombre <correo>», dos columnas de Excel o solo el correo; valida dominio NFQ, repetidos y que no esté ya en el equipo). El `id` de consulta (el de los certificados) sale de la parte local del correo. Si el Apps Script es anterior, avisa de que la lista de consulta no se guardó.
 - **Secciones:** `lib/seccion.js` define Equipo (Time Report, Vacaciones, Guardias, Comidas, Retro), Proyectos (Pases Calendados, Recursos), Formación (HUB Formativo, Welcome Packs) y Gestión (solo coordinación). La portada es `components/hub/BentoHub.jsx` y las baldosas, `components/hub/Baldosa.jsx`.
 - **Roles:**
   - `coordinador`: ve Gestión. Esas páginas están envueltas en `components/coordinacion/SoloCoordinacion.jsx`.
-  - `soloConsulta`: solo entra en Formación. Equipo y Proyectos se ven atenuados con «Bloqueado · solo consulta» en la portada, sus pestañas no salen en la cabecera y por URL salen bloqueadas (`components/chrome/GuardaConsulta.jsx`, `bloqueada()` en `lib/seccion.js`). No es compatible con coordinador. **Los backends no lo comprueban:** el bloqueo es solo de la web.
+  - **Lista `consulta`** (antes el campo `soloConsulta` del equipo, que nadie usaba y se quitó de la edición): solo entra en Formación (`AuthGate` la carga detrás del equipo con `soloConsulta`; `consultaDe()`/`personasFormacion()` en `lib/equipos.js`). Sale en el progreso de Formación y en los certificados de `public/formacion/*.html`, y en ningún backend (ni correos, ni TR, ni vacaciones). Equipo y Proyectos se le ven atenuados con «Bloqueado · solo consulta» en la portada, sus pestañas no salen en la cabecera y por URL salen bloqueadas (`components/chrome/GuardaConsulta.jsx`, `bloqueada()` en `lib/seccion.js`). No es compatible con coordinador. **Los backends no lo comprueban:** el bloqueo es solo de la web.
   - `sinCorreos`: no recibe ningún correo del hub (ver §6). El resto de la web le funciona igual.
 - **Enlaces:** `public/links/links.json` es la fuente única. `hubBackend` es la URL `/exec` del proyecto de Apps Script; las claves `*Backend` llevan `app`. También están las carpetas de evidencias por equipo, `pasesSheet`, etc.
 - **Soporte:** «¿Ves algo incorrecto? rd.surveillance-support@nfq.es» va en el pie de todas las páginas y en la pantalla de acceso (`lib/soporte.js`; el asunto lleva la página). Las formaciones en HTML de `public/formacion/*.html` **no** lo llevan todavía.
@@ -147,7 +148,7 @@ Lo que queda del cambio:
 
   La migración a `rd-s-nfq` tocó además:
   - `comidas/Comidas_Recordatorios.gs`;
-  - `equipo/Codigo_Equipo.gs`;
+  - `equipo/Codigo_Equipo.gs` (y otra vez el 2 dic por la lista de consulta);
   - `preferencias/Codigo_Preferencias.gs`;
   - `seguimiento/Codigo_Seguimiento.gs`;
   - `vacaciones/Codigo_Vacaciones.gs`.
@@ -260,7 +261,7 @@ Hasta el 30 de noviembre la web no leía nada de `pases-datos`. Ahora:
 ## 10. Pendientes y preguntas abiertas
 
 **Le toca a Pablo:**
-1. Pegar en el Apps Script los ficheros de §6 (mejor todo `apps-script/`) y hacer **Nueva versión**. El 2 dic pegó al menos `equipo/Codigo_Equipo.gs` (Gestión de equipo ya guarda); falta confirmar el resto y `timereport/Codigo_TimeReport.gs` con el aviso del día 1.
+1. Pegar en el Apps Script los ficheros de §6 (mejor todo `apps-script/`) y hacer **Nueva versión**. **Imprescindible `equipo/Codigo_Equipo.gs` (2 dic, lista de consulta)**: sin él la lista de consulta no se guarda (la web avisa). El 2 dic pegó al menos `equipo/Codigo_Equipo.gs` (Gestión de equipo ya guarda); falta confirmar el resto y `timereport/Codigo_TimeReport.gs` con el aviso del día 1.
 2. Crear la propiedad `PASES_DATOS_TOKEN`: token de `rd-s-nfq/pases-datos`, Contents Read-only.
 
 **Te toca a ti:** nada abierto. (Comprobado el 2 dic: el despliegue de la web de `109304d` y la release de RDR Coding 2.7.2 pasaron en `rd-s-nfq/team-hub`. `deploy.yml` solo corre si se toca `beyond-the-grid/`.)
@@ -270,13 +271,13 @@ Hasta el 30 de noviembre la web no leía nada de `pases-datos`. Ahora:
 - Si `DP-KYTL-4628` sale ya con sus 2 componentes. Si no, que envíe el diagnóstico sin contenido desde la app.
 - Si una compañera con problemas de red (GitHub BBVA «No se encuentra el servidor», Jira no se recoge) queda resuelta con la 2.7.1. Si no, pedir la salida de `git config --get http.proxy` o el proxy de Windows y ponerlo en Ajustes → Conexión.
 - Si quiere el correo de soporte también en las formaciones HTML (`public/formacion/*.html`), en su última diapositiva.
-- Si «Solo consulta» debe bloquearse también en los backends de la sección Equipo.
+- Si la lista de consulta debe bloquearse también en los backends de la sección Equipo (hoy el bloqueo es solo de la web).
 
 ---
 
 ## 11. Historial reciente (lo último primero)
 
-- **2 dic** · Time Report: el aviso de evidencias pasa del día 2 al 1 (primer día de la quincena siguiente) · Migración a `rd-s-nfq` y RDR Coding 2.7.2 (CI y release comprobadas) · Traspaso en CONTEXTO.md · Correo de soporte en el pie y en el acceso · Welcome pack: SCIs y caída de operación · RDR Coding 2.7.1 (proxy automático; Jira no se queda esperando).
+- **2 dic** · Gestión de equipo rehecha: lista compacta por equipo principal y lista de consulta (solo Formación) con alta en bloque · Time Report: el aviso de evidencias pasa del día 2 al 1 (primer día de la quincena siguiente) · Migración a `rd-s-nfq` y RDR Coding 2.7.2 (CI y release comprobadas) · Traspaso en CONTEXTO.md · Correo de soporte en el pie y en el acceso · Welcome pack: SCIs y caída de operación · RDR Coding 2.7.1 (proxy automático; Jira no se queda esperando).
 - **1 dic** · Time Report: las evidencias se renombran al volver a Mi Time Report. En Market Abuse y Comms se quedaban sin renombrar porque nadie consultaba su estado.
 - **30 nov** · Pases Calendados ← RDR Coding · «Solo consulta» · «Sin correos» · RDR Coding 2.6.2 y 2.6.3 (producción = `main`; versión en el nombre del `.vsix`) · 2.7.0 (Añadir DP).
 - **29 nov** · RDR Coding 2.4–2.6.1: `build.properties` y paquete de GoldenSource, qué DP instala cada fichero, logo C1, panel que se abre al momento, repaso visual, GitHub NFQ en segundo plano y arreglo de Windows al desconectar Jira.

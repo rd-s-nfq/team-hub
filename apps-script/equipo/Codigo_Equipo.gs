@@ -20,8 +20,14 @@
  *
  *  API:
  *    GET  ?action=ping -> { ok:true, configurado: true|false }
- *    POST text/plain JSON { action:'guardarEquipo', clave, team:[...] }
- *      -> { ok:true, data:{ commitUrl, miembros } }
+ *    POST text/plain JSON { action:'guardarEquipo', clave, team:[...], consulta?:[...] }
+ *      -> { ok:true, data:{ commitUrl, miembros, consulta } }
+ *
+ *  equipo.json lleva dos listas SEPARADAS:
+ *    team     · el equipo (login, roles, Time Report, vacaciones, correos…).
+ *    consulta · solo Formación: {id, nombre, email}. Entran en la web solo a
+ *               Formación y ningún backend les manda correos ni les cuenta.
+ *  Sin `consulta` en el POST se conserva la que haya en el fichero.
  * ============================================================================
  */
 
@@ -50,7 +56,7 @@ function _serveEquipo(e) {
         data = { configurado: !!(props.getProperty('GITHUB_TOKEN') && props.getProperty('CLAVE_EQUIPO')) };
         break;
       case 'guardarEquipo':
-        data = guardarEquipo(p.clave, p.team);
+        data = guardarEquipo(p.clave, p.team, p.consulta);
         break;
       default: throw new Error('Acción desconocida: ' + action);
     }
@@ -65,8 +71,8 @@ function _jsonEquipo(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-/** Valida y commitea el equipo editado a equipo.json en GitHub. */
-function guardarEquipo(clave, team) {
+/** Valida y commitea el equipo (y la lista de consulta) a equipo.json en GitHub. */
+function guardarEquipo(clave, team, consulta) {
   var props = PropertiesService.getScriptProperties();
   var token = props.getProperty('GITHUB_TOKEN');
   var claveOk = props.getProperty('CLAVE_EQUIPO');
@@ -96,6 +102,7 @@ function guardarEquipo(clave, team) {
   });
   var hayCoordinador = team.some(function (m) { return !!m.coordinador && m.activo !== false; });
   if (!hayCoordinador) throw new Error('Debe quedar al menos una persona ACTIVA con rol de coordinador.');
+  if (consulta !== undefined && consulta !== null) consulta = _validarConsultaEquipo(consulta, team, emails);
 
   var api = 'https://api.github.com/repos/' + CONFIG_EQUIPO.REPO + '/contents/' + CONFIG_EQUIPO.RUTA;
   var headers = {
@@ -114,6 +121,8 @@ function guardarEquipo(clave, team) {
     contenido = JSON.parse(Utilities.newBlob(Utilities.base64Decode(actual.content.replace(/\n/g, ''))).getDataAsString());
   } catch (e) {}
   contenido.team = team;
+  if (Array.isArray(consulta)) contenido.consulta = consulta;
+  var nConsulta = Array.isArray(contenido.consulta) ? contenido.consulta.length : 0;
 
   // 2. Commit del fichero completo.
   var nuevo = JSON.stringify(contenido, null, 2) + '\n';
@@ -122,7 +131,7 @@ function guardarEquipo(clave, team) {
     headers: headers,
     contentType: 'application/json',
     payload: JSON.stringify({
-      message: 'Equipo: actualización desde la web (' + team.length + ' miembros)',
+      message: 'Equipo: actualización desde la web (' + team.length + ' miembros' + (nConsulta ? ', ' + nConsulta + ' de consulta' : '') + ')',
       content: Utilities.base64Encode(nuevo, Utilities.Charset.UTF_8),
       sha: actual.sha,
       branch: CONFIG_EQUIPO.BRANCH
@@ -134,6 +143,31 @@ function guardarEquipo(clave, team) {
   var out = JSON.parse(resPut.getContentText());
   return {
     miembros: team.length,
+    consulta: nConsulta,
     commitUrl: out.commit && out.commit.html_url
   };
+}
+
+/* Lista de consulta (solo Formación): {id, nombre, email}, sin más campos.
+   El email no puede repetirse ni estar ya en el equipo; el id (el de los
+   certificados de formación) se saca del correo si no viene. */
+function _validarConsultaEquipo(consulta, team, emailsEquipo) {
+  if (!Array.isArray(consulta)) throw new Error('La lista de consulta no es válida.');
+  var ids = {}, emails = {};
+  team.forEach(function (m) { if (m.id) ids[String(m.id)] = 1; });
+  return consulta.map(function (c, i) {
+    if (!c || typeof c !== 'object') throw new Error('Consulta ' + (i + 1) + ' inválida.');
+    var nombre = String(c.nombre || '').trim().replace(/\s+/g, ' ');
+    var email = String(c.email || '').trim().toLowerCase();
+    if (!nombre || !email) throw new Error('Consulta ' + (i + 1) + ': nombre y email son obligatorios.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Email inválido (consulta): ' + email);
+    if (emailsEquipo[email]) throw new Error(email + ' ya está en el equipo: quítalo de una de las dos listas.');
+    if (emails[email]) throw new Error('Email duplicado (consulta): ' + email);
+    emails[email] = 1;
+    var id = String(c.id || '').trim() || email.split('@')[0].replace(/_{2,}/g, '_');
+    var base = id, n = 2;
+    while (ids[id]) id = base + '-' + n++;
+    ids[id] = 1;
+    return { id: id, nombre: nombre, email: email };
+  });
 }
