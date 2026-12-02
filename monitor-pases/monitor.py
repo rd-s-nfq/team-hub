@@ -64,18 +64,38 @@ def _titulo(texto):
             pass
 
 
-def _ya_abierta(puerto):
-    """¿Hay ya un monitor escuchando en ese puerto?"""
+def _ping(puerto):
     try:
         with urllib.request.urlopen("http://127.0.0.1:%d/ping" % puerto, timeout=1.5) as r:
-            return json.loads(r.read().decode()).get("app") == "monitor-pases"
+            d = json.loads(r.read().decode())
+            return d if d.get("app") == "monitor-pases" else None
     except Exception:
-        return False
+        return None
 
 
-def _listo(url, puerto, propio):
-    """Línea que espera el plugin de VS Code para mostrar la app."""
-    print("MONITOR_LISTO " + json.dumps({"url": url, "puerto": puerto, "version": VERSION, "propio": propio}), flush=True)
+def _mi_motor(cfg):
+    """El motor de ESTA persona si ya está abierto: (puerto, clave) de su sesion.json, comprobando con /ping
+    que quien contesta en ese puerto es él (la huella de la clave coincide) y no el de otro usuario
+    de la misma máquina. -> (puerto, clave) o None."""
+    from mp.config import leer_json
+    from mp.servidor import huella
+    s = leer_json(cfg.dir / "sesion.json") or {}
+    try:
+        puerto, clave = int(s.get("puerto") or 0), str(s.get("clave") or "")
+    except (TypeError, ValueError):
+        return None
+    d = _ping(puerto) if puerto and clave else None
+    return (puerto, clave) if d and d.get("id") == huella(clave) else None
+
+
+def _listo(url, puerto, propio, clave):
+    """Línea que espera el plugin de VS Code para mostrar la app (por su salida, que solo lee él)."""
+    print("MONITOR_LISTO " + json.dumps({"url": url, "puerto": puerto, "version": VERSION, "propio": propio, "clave": clave}), flush=True)
+
+
+def _con_clave(url, clave):
+    """La URL para el navegador: la clave va en el fragmento (#), que no viaja al servidor."""
+    return url + "#clave=" + clave
 
 
 def _vivo(pid):
@@ -135,19 +155,23 @@ def main():
         cfg.actualizar(demo.config_demo(puerto_ghe, url_jira))
     else:
         cfg = Config()
+    # El directorio de trabajo, en la carpeta de datos de la persona: nunca se ejecuta un git.exe o curl.exe
+    # que alguien haya dejado en la carpeta desde la que se abrió la app (Windows busca primero ahí).
+    os.chdir(str(cfg.dir))
 
     from mp.servidor import App
     from mp.sincro import Monitor
 
     puerto = a.puerto or (8775 if a.demo else int(cfg.get().get("puerto") or 8765))
-    if _ya_abierta(puerto):
-        url = "http://127.0.0.1:%d/" % puerto
+    abierto = _mi_motor(cfg)
+    if abierto:
+        url = "http://127.0.0.1:%d/" % abierto[0]
         if a.vscode:  # otra ventana de VS Code ya lo tiene abierto: se usa ese
-            _listo(url, puerto, propio=False)
+            _listo(url, abierto[0], False, abierto[1])
             return
         print("El monitor ya está abierto en %s: lo abro en el navegador." % url)
         if not a.sin_navegador:
-            webbrowser.open(url)
+            webbrowser.open(_con_clave(url, abierto[1]))
         return
 
     from mp.sesion import Sesiones
@@ -164,6 +188,7 @@ def main():
             continue
     if not srv:
         raise SystemExit("No hay ningún puerto libre entre %d y %d." % (puerto, puerto + 14))
+    app.guardar_sesion()
     # Sesión guardada en Git (si la hay): sin abrir ventanas. Si no, la página pide iniciarla.
     for quien in ("bbva",):
         ses.iniciar_en_segundo_plano(quien, interactiva=False, despues=app.tras_iniciar)
@@ -179,7 +204,7 @@ def main():
     if a.vscode:
         if a.padre:
             _vigilar_padre(a.padre, mon)
-        _listo(url, app.puerto, propio=True)
+        _listo(url, app.puerto, True, app.clave)
     elif a.sin_navegador:
         print("  Para salir, cierra esta ventana o pulsa Ctrl+C.")
     else:
@@ -194,7 +219,7 @@ def main():
             os._exit(0)
 
         app.vigilar(salir)
-        webbrowser.open(url)
+        webbrowser.open(_con_clave(url, app.clave))
     try:
         while True:
             time.sleep(3600)

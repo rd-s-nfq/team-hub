@@ -6,3 +6,11 @@ Ficheros de terceros incluidos para que la app no descargue nada de internet:
 - ../fonts/lato-*.woff2: Lato (SIL Open Font License 1.1), subconjunto latino.
 - ../fonts/source-serif-4.woff2: Source Serif 4 (SIL Open Font License 1.1),
   subconjunto latino.
+
+Huellas SHA-256 (las comprueba la prueba test_terceros_sin_cambios: si alguien
+cambia uno de estos ficheros, la CI falla):
+
+72284e8e9079c87817145df1110f74e8a2aa040b2fc384922e18dfcb46fc1fd7  vendor/preact-htm.mjs
+d4ae5188a65370ecfe28f42293bbee8297cfd5712c6aadfdb270d48f2bcd88b0  fonts/lato-400.woff2
+7a7ce1a34f3e9944fe88fc61abbc93b6db383afa2b90815fd7ccea456fbce4e5  fonts/lato-700.woff2
+8e38e3fbd74dea20aabe0831ffef04c9f30bf6fc5b99b7a2649be0dd8c6d859c  fonts/source-serif-4.woff2

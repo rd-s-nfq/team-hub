@@ -72,7 +72,7 @@ class TestAsistente(unittest.TestCase):
         from mp.sincro import Monitor
         cfg = Config()
         cfg.actualizar({"bbva": {"host": "demo.invalid"},
-                        "copilot": {"entrada": str(falso), "urlRepo": (cls.tmp / "origen").as_uri() + "/{repo}.git"}})
+                        "copilot": {"entrada": str(falso)}})
         ses = Sesiones(cfg)
         cfg.sesiones = ses
         cls.mon = Monitor(cfg)
@@ -80,6 +80,8 @@ class TestAsistente(unittest.TestCase):
         cls.mon.ramas = {cls.rid: {"id": cls.rid, "repo": "equipo-demo/rdr-javas", "rama": "feature/CIBRDR-1-prueba",
                                    "feature": "CIBRDR-1", "base": "master", "ahead": 1, "commits": [], "ficheros": [], "runs": []}}
         cls.cop = Asistente(cfg, cls.mon, ses)
+        # En la prueba, el «GitHub BBVA» es un repositorio git local (en la app, _url solo admite https al servidor de GitHub BBVA).
+        cls.cop._url = lambda repo: (cls.tmp / "origen").as_uri() + "/%s.git" % repo
 
     @classmethod
     def tearDownClass(cls):

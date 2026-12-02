@@ -4,6 +4,7 @@
 "use strict";
 
 const cp = require("child_process");
+const crypto = require("crypto");
 const http = require("http");
 const path = require("path");
 const os = require("os");
@@ -14,7 +15,8 @@ const MINIMO = [3, 8];
 function probarPython(cmd) {
   return new Promise((resolve) => {
     const args = [...cmd.slice(1), "-c", "import sys;print('%d.%d.%d' % sys.version_info[:3]);print(sys.executable)"];
-    cp.execFile(cmd[0], args, { timeout: 20000, windowsHide: true }, (err, stdout) => {
+    // cwd: la carpeta del plugin (Windows busca primero en el directorio de trabajo: nunca uno ajeno).
+    cp.execFile(cmd[0], args, { timeout: 20000, windowsHide: true, cwd: __dirname }, (err, stdout) => {
       if (err) return resolve(null);
       const [version, ruta] = String(stdout).trim().split(/\r?\n/);
       const [a, b] = (version || "").split(".").map(Number);
@@ -43,10 +45,12 @@ async function buscarPython(preferidos = []) {
 /** Arranca el motor y espera a que avise («MONITOR_LISTO {...}»). -> { proc, url, puerto, version, propio } */
 function arrancarMotor({ dir, python, demo = false, puerto = 0, padre = process.pid, log = () => {}, espera = 90000 }) {
   return new Promise((resolve, reject) => {
-    const args = [...python.cmd.slice(1), "-u", path.join(dir, "monitor.py"), "--vscode", "--padre", String(padre)];
+    // -I: modo aislado (ignora PYTHONPATH, PYTHONSTARTUP y el site del usuario: nadie puede colar código en el
+    // motor por variables de entorno); -B: sin .pyc; -X utf8: E/S en UTF-8; -u: salida sin búfer.
+    const args = [...python.cmd.slice(1), "-I", "-B", "-X", "utf8", "-u", path.join(dir, "monitor.py"), "--vscode", "--padre", String(padre)];
     if (demo) args.push("--demo");
     if (puerto) args.push("--puerto", String(puerto));
-    const env = { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1", PYTHONDONTWRITEBYTECODE: "1" };
+    const env = { ...process.env, PYTHONIOENCODING: "utf-8" };
     log(`> ${python.cmd[0]} ${args.join(" ")}`);
     const proc = cp.spawn(python.cmd[0], args, { cwd: dir, windowsHide: true, env });
     let listo = false, resto = "", ultimas = [];
@@ -63,7 +67,8 @@ function arrancarMotor({ dir, python, demo = false, puerto = 0, padre = process.
         clearTimeout(reloj);
         try {
           const d = JSON.parse(l.slice("MONITOR_LISTO ".length));
-          resolve({ proc: d.propio ? proc : null, url: d.url, puerto: d.puerto, version: d.version, propio: d.propio, demo });
+          if (!/^http:\/\/127\.0\.0\.1:\d+\/$/.test(String(d.url)) || !d.clave) throw new Error("El motor no ha dado una dirección local y su clave.");
+          resolve({ proc: d.propio ? proc : null, url: d.url, puerto: d.puerto, version: d.version, propio: d.propio, demo, clave: d.clave });
         } catch (e) { reject(e); }
       }
     };
@@ -101,21 +106,21 @@ function pedir(url, { metodo = "GET", cabeceras = {}, cuerpo = null, timeout = 2
   });
 }
 
-/** ¿Hay un motor escuchando en esa URL? */
-async function vivo(url) {
+/** Huella pública de la clave (la que da /ping): sha256, 16 caracteres. */
+const huella = (clave) => crypto.createHash("sha256").update(String(clave), "utf8").digest("hex").slice(0, 16);
+
+/** ¿Sigue vivo NUESTRO motor en esa URL? Con la clave, comprueba que quien contesta es él (y no el
+    de otro usuario de la misma máquina que haya ocupado ese puerto). */
+async function vivo(url, clave) {
   try {
     const r = await pedir(url.replace(/\/$/, "") + "/ping", { timeout: 2000 });
-    return r.estado === 200 && JSON.parse(r.texto).app === "monitor-pases";
+    const d = JSON.parse(r.texto);
+    return r.estado === 200 && d.app === "monitor-pases" && (!clave || d.id === huella(clave));
   } catch { return false; }
 }
 
-/** La clave de sesión de la API (va en la página, como para el navegador). */
-async function leerClave(url) {
-  const r = await pedir(url);
-  const m = /<meta name="clave" content="([^"]+)">/.exec(r.texto);
-  if (!m) throw new Error("El motor no ha dado la clave de sesión.");
-  return m[1];
-}
+/** La URL de la app con la clave en el fragmento (no viaja al servidor). */
+const conClave = (url, clave) => url + "#clave=" + encodeURIComponent(clave);
 
 /** Llama a la API del motor (/api/...). */
 async function api(url, clave, ruta, cuerpo) {
@@ -130,4 +135,4 @@ async function api(url, clave, ruta, cuerpo) {
 
 const carpetaDatos = () => process.env.MONITOR_PASES_DIR || path.join(os.homedir(), ".monitor-pases");
 
-module.exports = { buscarPython, probarPython, arrancarMotor, vivo, leerClave, api, pedir, carpetaDatos };
+module.exports = { buscarPython, probarPython, arrancarMotor, vivo, huella, conClave, api, pedir, carpetaDatos };

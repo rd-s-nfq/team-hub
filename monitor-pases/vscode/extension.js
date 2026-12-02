@@ -13,11 +13,16 @@ let salida = null;      // canal «RDR Coding» (registro del motor)
 let barra = null;       // botón de la barra de estado
 let motor = null;       // { proc, url, puerto, version, propio, demo }
 let arrancando = null;  // promesa del arranque en curso
-let clave = null;
 let panel = null;       // panel con la app
 let lateral = null;     // vista de la barra lateral
 
 const conf = () => vscode.workspace.getConfiguration("monitorPases");
+/* Ajustes que deciden qué se ejecuta (Python) o dónde escucha el motor: SOLO los de la persona (Ajustes de
+   usuario), nunca los de un repositorio abierto (.vscode/settings.json), que podría traer cualquiera. */
+const ajusteUsuario = (k) => { const i = conf().inspect(k) || {}; return i.globalValue !== undefined ? i.globalValue : i.defaultValue; };
+// Solo se reenvían a VS Code estos comandos desde los paneles de la app.
+const COMANDOS = new Set(["monitorPases.abrir", "monitorPases.iniciarJira", "monitorPases.sincronizar", "monitorPases.abrirNavegador",
+  "monitorPases.verRegistro", "monitorPases.abrirDemo"]);
 const temaVS = () => ([vscode.ColorThemeKind.Light, vscode.ColorThemeKind.HighContrastLight].includes(vscode.window.activeColorTheme.kind) ? "light" : "dark");
 const log = (l) => salida && salida.appendLine(l);
 
@@ -29,12 +34,12 @@ function estadoBarra(texto, tooltip) {
 
 /* ── Motor ── */
 async function asegurarMotor({ demo = false, silencioso = false } = {}) {
-  if (motor && motor.demo === demo && await M.vivo(motor.url)) return motor;
+  if (motor && motor.demo === demo && await M.vivo(motor.url, motor.clave)) return motor;
   if (motor && motor.demo !== demo) await detener();
   if (arrancando) return arrancando;
   arrancando = (async () => {
     estadoBarra("$(sync~spin) RDR Coding", "Arrancando el motor…");
-    const propio = String(conf().get("python") || "").trim();
+    const propio = String(ajusteUsuario("python") || "").trim();
     let python;
     try {
       python = await M.buscarPython(propio ? [[propio]] : []);
@@ -50,10 +55,9 @@ async function asegurarMotor({ demo = false, silencioso = false } = {}) {
     }
     log(`Python ${python.version}: ${python.ruta}`);
     const m = await M.arrancarMotor({
-      dir: path.join(ctx.extensionPath, "motor"), python, demo, puerto: Number(conf().get("puerto")) || 0, log,
+      dir: path.join(ctx.extensionPath, "motor"), python, demo, puerto: Number(ajusteUsuario("puerto")) || 0, log,
     });
     motor = m;
-    clave = null;
     if (m.proc) m.proc.on("exit", () => { if (motor === m) { motor = null; estadoBarra("$(circle-slash) RDR Coding", "Motor parado: pulsa para abrirlo"); } });
     estadoBarra(`$(git-pull-request) RDR Coding${demo ? " (demo)" : ""}`, `Motor ${m.version} en ${m.url}${m.propio ? "" : " (abierto por otra ventana)"}`);
     return m;
@@ -64,7 +68,6 @@ async function asegurarMotor({ demo = false, silencioso = false } = {}) {
 async function detener() {
   const m = motor;
   motor = null;
-  clave = null;
   if (m && m.proc && m.proc.exitCode == null) {
     try { m.proc.kill(); } catch { /* ya terminado */ }
   }
@@ -73,13 +76,7 @@ async function detener() {
 
 async function llamar(ruta, cuerpo) {
   const m = await asegurarMotor({ demo: !!(motor && motor.demo) });
-  if (!clave) clave = await M.leerClave(m.url);
-  try {
-    return await M.api(m.url, clave, ruta, cuerpo);
-  } catch (e) {
-    if (/Clave/.test(e.message)) { clave = await M.leerClave(m.url); return M.api(m.url, clave, ruta, cuerpo); }
-    throw e;
-  }
+  return M.api(m.url, m.clave, ruta, cuerpo);
 }
 
 /* ── Panel con la app ── */
@@ -109,21 +106,22 @@ function htmlCargando(webview, error) {
 </script></body></html>`;
 }
 
-function htmlPanel(webview, url) {
+function htmlPanel(webview, url, claveMotor) {
   const nonce = crypto.randomBytes(16).toString("base64");
-  const src = `${url}${url.includes("?") ? "&" : "?"}vscode=1&tema=${temaVS()}`;
+  // La clave va en el fragmento (#): la lee la app y no viaja al servidor.
+  const src = M.conClave(`${url}${url.includes("?") ? "&" : "?"}vscode=1&tema=${temaVS()}`, claveMotor);
   const origen = new URL(url).origin;
   return `<!doctype html><html lang="es"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src ${origen} http://127.0.0.1:* http://localhost:*; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src ${origen}; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
 <style>html,body,iframe{margin:0;padding:0;border:0;width:100%;height:100%;overflow:hidden;background:var(--vscode-editor-background)}</style>
-</head><body><iframe id="app" src="${src}" title="RDR Coding" allow="clipboard-read; clipboard-write"></iframe>
+</head><body><iframe id="app" src="${src.replace(/"/g, "%22")}" title="RDR Coding" allow="clipboard-write"></iframe>
 <script nonce="${nonce}">
   const vs = acquireVsCodeApi();
   const app = document.getElementById("app");
   window.addEventListener("message", (e) => {
     const d = e.data || {};
     if (e.source === app.contentWindow && d.deMonitor) vs.postMessage(d);      // de la app a VS Code
-    else if (e.source !== app.contentWindow && d.paraMonitor) app.contentWindow.postMessage(d, "*");  // de VS Code a la app
+    else if (e.source !== app.contentWindow && d.paraMonitor) app.contentWindow.postMessage(d, ${JSON.stringify(origen)});  // de VS Code a la app
   });
 </script></body></html>`;
 }
@@ -137,7 +135,7 @@ async function abrirPanel({ demo = false } = {}) {
     panel.mpUrl = null;
     panel.webview.onDidReceiveMessage((d) => {
       if (!d) return;
-      if (d.comando === "monitorPases.verRegistro") salida.show();
+      if (d.comando === "monitorPases.verRegistro") salida.show();  // el único comando que llega del panel
       else if (d.tipo === "abrir" && /^https?:\/\//i.test(String(d.url || ""))) vscode.env.openExternal(vscode.Uri.parse(d.url));
       else if (d.tipo === "copiar" && typeof d.texto === "string") vscode.env.clipboard.writeText(d.texto).then(() => vscode.window.setStatusBarMessage("Copiado", 2000));
     });
@@ -155,7 +153,7 @@ async function abrirPanel({ demo = false } = {}) {
     return;
   }
   const externa = (await vscode.env.asExternalUri(vscode.Uri.parse(m.url))).toString();
-  if (panel === p && p.mpUrl !== externa) { p.webview.html = htmlPanel(p.webview, externa); p.mpUrl = externa; }
+  if (panel === p && p.mpUrl !== externa + m.clave) { p.webview.html = htmlPanel(p.webview, externa, m.clave); p.mpUrl = externa + m.clave; }
 }
 
 /* ── Barra lateral: estado y accesos ── */
@@ -189,7 +187,7 @@ class Lateral {
   document.querySelectorAll("button[data-c]").forEach((b) => b.addEventListener("click", () => vs.postMessage({ comando: b.dataset.c })));
   window.addEventListener("message", (e) => { if (e.data && e.data.tipo === "estado") document.getElementById("estado").textContent = e.data.texto || ""; });
 </script></body></html>`;
-    view.webview.onDidReceiveMessage((d) => d && d.comando && vscode.commands.executeCommand(d.comando));
+    view.webview.onDidReceiveMessage((d) => d && COMANDOS.has(d.comando) && vscode.commands.executeCommand(d.comando));
     view.onDidDispose(() => { lateral = null; });
     // Al pulsar el icono de la barra de actividad se abre la app directamente (y se recoge la barra lateral).
     const alVer = () => {
@@ -236,7 +234,7 @@ function activate(context) {
   });
   cmd("monitorPases.abrirNavegador", async () => {
     const m = await asegurarMotor({ demo: !!(motor && motor.demo) });
-    vscode.env.openExternal(vscode.Uri.parse(m.url));
+    vscode.env.openExternal(vscode.Uri.parse(M.conClave(m.url, m.clave)));
   });
   cmd("monitorPases.verRegistro", () => salida.show());
   cmd("monitorPases.carpetaDatos", () => vscode.env.openExternal(vscode.Uri.file(M.carpetaDatos())));
@@ -248,7 +246,7 @@ function activate(context) {
     if (panel) panel.webview.postMessage({ paraMonitor: true, tipo: "tema", tema: temaVS() });
   }));
   context.subscriptions.push({ dispose: () => { detener(); } });
-  if (conf().get("abrirAlIniciar")) abrirPanel({ demo: false });
+  if (conf().get("abrirAlIniciar") === true) abrirPanel({ demo: false });
   // El motor se pone en marcha en segundo plano al abrir VS Code: al pulsar el icono, la app sale enseguida.
   else if (conf().get("arrancarAlIniciar") !== false) setTimeout(() => { if (!motor && !arrancando) asegurarMotor({ silencioso: true }).catch((e) => log("No se ha podido arrancar el motor: " + e.message)); }, 1500);
 }

@@ -14,9 +14,6 @@ function Comprobacion({ ok, texto, detalle }) {
 
 function Preparacion({ est, recargar, seguir, aviso }) {
   const [abierta, setAbierta] = useState(false);
-  const instalar = async () => {
-    try { const r = await api("copilot/instalar", {}); seguir(r.id); aviso("Instalando Copilot CLI con npm…"); } catch (e) { aviso(e.message, "mal"); }
-  };
   const sesion = async () => {
     try { await api("copilot/sesion", {}); setAbierta(true); } catch (e) { aviso(e.message, "mal"); }
   };
@@ -31,10 +28,11 @@ function Preparacion({ est, recargar, seguir, aviso }) {
     ${est.problemas.map((p) => html`<p class="nota">${p}</p>`)}
     ${est.ruta && est.copilot ? html`<p class="tenue mono" style="margin:6px 0 0;font-size:12px;overflow-wrap:anywhere">${est.ruta}</p>` : ""}
     <div class="prueba">
-      ${!est.copilot && est.npm ? html`<button class="btn btn-pri" onClick=${instalar}>Instalar Copilot CLI (npm)</button>` : ""}
       ${est.copilot ? html`<button class="btn" onClick=${sesion}><${Icono} n="usuario" /> Iniciar sesión en Copilot</button>` : ""}
       <button class="btn" onClick=${recargar}><${Icono} n="actualizar" /> Comprobar de nuevo</button>
     </div>
+    ${!est.copilot ? html`<p class="nota">RDR Coding no instala nada: instala Copilot CLI con el procedimiento de software de la empresa
+      (o, si lo tienes permitido, en una terminal: <span class="mono">npm install -g @github/copilot</span>) y pulsa «Comprobar de nuevo».</p>` : ""}
     ${abierta ? html`<p class="nota">Se ha abierto una ventana con Copilot CLI. Escribe <span class="mono">/login</span> y sigue los pasos en el navegador
       (si te pregunta, elige tu GitHub de empresa e indica <span class="mono">bbva.ghe.com</span>). Después cierra esa ventana.</p>` : ""}
     <p class="tenue" style="margin:10px 0 0;font-size:12px">Si npm o Copilot no conectan, casi siempre es el proxy: define HTTPS_PROXY y HTTP_PROXY en las variables de entorno de tu usuario o en Ajustes → Copilot.</p>

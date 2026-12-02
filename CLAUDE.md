@@ -188,3 +188,15 @@ Todo el código Apps Script vive en **`apps-script/`** y es **un único proyecto
 - Tokens y datos viven fuera del repositorio (`%USERPROFILE%\.monitor-pases`). Lo común del equipo (sin tokens) va en `monitor-pases/config-equipo.json` y entra en el `.exe`. Nunca añadir datos reales de BBVA al repositorio salvo esa configuración; la demo usa datos inventados (`mp/demo.py`).
 - Antes de subir: `cd monitor-pases && python -m unittest discover -s pruebas` (usa un GitHub simulado) y subir `VERSION` en `mp/__init__.py` (es también la del plugin). Si se toca el plugin: `cd vscode && node empaquetar.js && node prueba-motor.js && node prueba-extension.js`. Tras el push, comprobar que el workflow (`.exe` y `.vsix`) pasa.
 - Los campos de componente del `.json` (`nom`, `tipo`, `subida`, `cod`, `resp`, `us`, `com`) son los de la hoja de pases de la web (`agregarComponentes`).
+- **Está en homologación de ciberseguridad de BBVA:** cualquier cambio respeta los controles de `monitor-pases/SEGURIDAD.md` y lo mantiene al día. Reglas que no se rompen:
+  - nunca `shell=True`, `cmd /c`, `eval`, `innerHTML` ni recursos remotos;
+  - la clave de sesión nunca se sirve por HTTP;
+  - los ajustes que deciden qué se ejecuta solo se leen de los Ajustes de usuario;
+  - los tokens van solo por HTTPS y a su servidor, y en disco cifrados con DPAPI;
+  - Copilot con permisos cerrados (sin opción para abrirlos);
+  - XML sin DTD ni entidades;
+  - nada se instala ni se descarga de internet;
+  - acciones de la CI fijadas por commit;
+  - si cambia un fichero de `web/vendor` o `web/fonts`, se actualiza su huella en `LICENCIAS.txt`.
+  
+  Cada control tiene su prueba (ver §8 de SEGURIDAD.md).

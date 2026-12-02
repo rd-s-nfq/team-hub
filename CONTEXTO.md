@@ -160,7 +160,7 @@ Lo que queda del cambio:
 
 ## 7. RDR Coding (`monitor-pases/`)
 
-Versión: **2.8.0** (2 dic: sin GitHub NFQ, descargas para la web y componentes de los proyectos). La release fija `monitor-pases` tiene tres ficheros:
+Versión: **2.9.0** (2 dic: endurecimiento de seguridad para la **homologación de ciberseguridad de BBVA**; 2.8.0: sin GitHub NFQ, descargas para la web y componentes de los proyectos). La release fija `monitor-pases` tiene tres ficheros:
 - `RDR-Coding-<versión>.vsix`, con la versión en el nombre;
 - `MonitorPases.vsix`, el mismo, para el enlace fijo;
 - `MonitorPases.exe`.
@@ -197,6 +197,26 @@ Los identificadores internos (`monitorPases.*`, `monitor-pases/`, `MonitorPases.
   - El logo es el chip **C1**: chip con «RDR» en trazos, sin `</>`.
   - En la cabecera va solo el chip, grande, sin fondo ni borde.
   - Se genera todo con `NODE_PATH=$(npm root -g) node monitor-pases/build/logo.js`.
+
+### 7.2 bis Seguridad (homologación de BBVA, 2.9.0)
+Pablo lo manda a homologar oficialmente: **«debe ser lo más seguro posible dentro del entorno de BBVA»**. Todo está en `monitor-pases/SEGURIDAD.md`, que se mantiene al día con cada cambio, y CLAUDE.md §10 lista las reglas que no se rompen. Lo que se cambió en la auditoría del 2 dic:
+- **La clave de sesión ya no se sirve en `index.html`.** En una VDI multiusuario, otro usuario la habría leído. Ahora la recibe el plugin por la salida del motor y el navegador en `#clave=…`; queda en `sesion.json`, en la carpeta de datos. `/ping` da su huella para no confundir el motor con el de otro usuario.
+- **Plugin:** `monitorPases.python` y `puerto` con `scope: machine`, y solo se leen de los Ajustes de usuario (un `.vscode/settings.json` de un repositorio ya no puede cambiar qué Python se ejecuta). Además:
+  - Python en modo aislado (`-I -B -X utf8`);
+  - la barra lateral solo reenvía comandos `monitorPases.*` de una lista;
+  - `frame-src` solo el motor;
+  - sin `clipboard-read`.
+- **Copilot:** fuera «permitir comandos» (`--allow-all-tools`), «opciones extra», `urlRepo` y la instalación por npm desde la app. El entorno solo admite variables de proxy y certificados. Clon y push solo a `https://<GitHub BBVA>/<org>/<repo>.git`.
+- **Red:** el token solo va al origen de la API; las redirecciones a otro servidor van sin `Authorization` ni `Cookie`; credenciales solo por HTTPS (salvo `127.0.0.1`). Con curl:
+  - token en fichero temporal y no en la línea de comandos;
+  - `--proto =https`;
+  - revocación *best effort*;
+  - el curl de System32.
+- **Secretos en disco cifrados con DPAPI** (`mp/secreto.py`).
+- **XML** del descriptor con expat sin DTD ni entidades.
+- **Arranque:** `chdir` a la carpeta de datos, para no ejecutar un git o curl plantado.
+- **Cadena de suministro:** acciones de la CI fijadas por commit, y huellas SHA-256 de Preact/htm y fuentes comprobadas por una prueba.
+- Riesgo residual documentado: el puerto de DevTools durante el inicio de sesión en Jira con el navegador (alternativa: token de Jira). Los binarios no van firmados.
 
 ### 7.3 Pruebas antes de subir
 ```bash
@@ -259,7 +279,8 @@ Desde el 2 de diciembre (RDR Coding 2.8.0) **no hay ninguna conexión** entre la
 0. **Urgente:** hasta que `rd.surveillance@nfq.es` esté verificado en «Enviar como» de su Gmail **no sale ningún correo del hub** (ver §6). Luego: quitar `rdr.surveillance@nfq.es`, borrar o cambiar la propiedad `CORREO_REMITENTE` si existe, pegar `_comun/Correo.gs`, `guardias/Codigo_Guardias.gs`, `pases/Avisos_Pases.gs`, `pases/Codigo_Pases.gs`, `comidas/Comidas_Recordatorios.gs` y `vacaciones/Codigo_Vacaciones.gs` + **Nueva versión**, y ejecutar `probarRemitente` (solo le llega a él).
 1. Pegar en el Apps Script los ficheros de §6 (mejor todo `apps-script/`) y hacer **Nueva versión**. **Imprescindible `equipo/Codigo_Equipo.gs` (2 dic, lista de consulta)**: sin él la lista de consulta no se guarda (la web avisa). El 2 dic pegó al menos `equipo/Codigo_Equipo.gs` (Gestión de equipo ya guarda); falta confirmar el resto y `timereport/Codigo_TimeReport.gs` con el aviso del día 1.
 2. Pegar también `pases/Codigo_Pases.gs` y `_comun/Hub.gs` (2 dic, sin «Traer de RDR Coding») y **borrar `pases/RdrCoding_Pases.gs` del proyecto**. Si existe la propiedad `PASES_DATOS_TOKEN`, borrarla. El repositorio `rd-s-nfq/pases-datos` ya no se usa: archivarlo o borrarlo cuando quiera.
-3. Instalar RDR Coding 2.8.0 en la VDI (y que lo instale el equipo).
+3. Instalar RDR Coding 2.9.0 en la VDI (y que lo instale el equipo).
+4. Homologación: entregar `monitor-pases/SEGURIDAD.md` junto con el `.vsix`. Si piden firma de código, hace falta el certificado de la empresa.
 
 **Te toca a ti:** nada abierto. (Comprobado el 2 dic: el despliegue de la web de `109304d` y la release de RDR Coding 2.7.2 pasaron en `rd-s-nfq/team-hub`. `deploy.yml` solo corre si se toca `beyond-the-grid/`.)
 
@@ -274,7 +295,7 @@ Desde el 2 de diciembre (RDR Coding 2.8.0) **no hay ninguna conexión** entre la
 
 ## 11. Historial reciente (lo último primero)
 
-- **2 dic** · RDR Coding 2.8.0: sin GitHub NFQ, descargas para la web (DP, componentes del proyecto y pase) y «Importar DPs» en Pases Calendados; componentes de cada proyecto por los commits de sus historias (último DP) · Correo: todo sale de `rd.surveillance@nfq.es` · Gestión de equipo rehecha: lista compacta por equipo principal y lista de consulta (solo Formación) con alta en bloque · Time Report: el aviso de evidencias pasa del día 2 al 1 (primer día de la quincena siguiente) · Migración a `rd-s-nfq` y RDR Coding 2.7.2 (CI y release comprobadas) · Traspaso en CONTEXTO.md · Correo de soporte en el pie y en el acceso · Welcome pack: SCIs y caída de operación · RDR Coding 2.7.1 (proxy automático; Jira no se queda esperando).
+- **2 dic** · RDR Coding 2.9.0: auditoría y endurecimiento de seguridad para la homologación (SEGURIDAD.md) · RDR Coding 2.8.0: sin GitHub NFQ, descargas para la web (DP, componentes del proyecto y pase) y «Importar DPs» en Pases Calendados; componentes de cada proyecto por los commits de sus historias (último DP) · Correo: todo sale de `rd.surveillance@nfq.es` · Gestión de equipo rehecha: lista compacta por equipo principal y lista de consulta (solo Formación) con alta en bloque · Time Report: el aviso de evidencias pasa del día 2 al 1 (primer día de la quincena siguiente) · Migración a `rd-s-nfq` y RDR Coding 2.7.2 (CI y release comprobadas) · Traspaso en CONTEXTO.md · Correo de soporte en el pie y en el acceso · Welcome pack: SCIs y caída de operación · RDR Coding 2.7.1 (proxy automático; Jira no se queda esperando).
 - **1 dic** · Time Report: las evidencias se renombran al volver a Mi Time Report. En Market Abuse y Comms se quedaban sin renombrar porque nadie consultaba su estado.
 - **30 nov** · Pases Calendados ← RDR Coding · «Solo consulta» · «Sin correos» · RDR Coding 2.6.2 y 2.6.3 (producción = `main`; versión en el nombre del `.vsix`) · 2.7.0 (Añadir DP).
 - **29 nov** · RDR Coding 2.4–2.6.1: `build.properties` y paquete de GoldenSource, qué DP instala cada fichero, logo C1, panel que se abre al momento, repaso visual, GitHub NFQ en segundo plano y arreglo de Windows al desconectar Jira.

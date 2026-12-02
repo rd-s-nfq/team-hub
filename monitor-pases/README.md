@@ -131,13 +131,13 @@ Usan [GitHub Copilot CLI](https://github.com/github/copilot-cli) con tu cuenta d
 
 **Prepararlo** (la pestaña Copilot lo comprueba):
 1. Hace falta Node.js 22 o superior.
-2. La app encuentra Copilot CLI esté instalado como esté: `gh copilot` (GitHub CLI), en el PATH (`copilot.exe` o el de npm), con npm en cualquier carpeta, winget o nvm. Cada candidato se prueba con `--version` y se descarta si no es Copilot CLI (p. ej. el `copilot-debug` de VS Code). Si no lo encuentra, escribe `gh copilot` o la ruta de `where copilot` en *Ajustes → Copilot*. Si no lo tienes, el botón **Instalar** ejecuta `npm install -g @github/copilot`.
-3. Si npm no conecta, suele ser el proxy: define `HTTPS_PROXY` y `HTTP_PROXY` en las variables de entorno de tu usuario o en *Ajustes → Copilot*, y `NODE_EXTRA_CA_CERTS` si hay inspección TLS.
+2. La app encuentra Copilot CLI esté instalado como esté: `gh copilot` (GitHub CLI), en el PATH (`copilot.exe` o el de npm), con npm en cualquier carpeta, winget o nvm. Cada candidato se prueba con `--version` y se descarta si no es Copilot CLI (p. ej. el `copilot-debug` de VS Code). Si no lo encuentra, escribe `gh copilot` o la ruta de `where copilot` en *Ajustes → Copilot*. Si no lo tienes, se instala con el procedimiento de software de la empresa: **la app no instala nada**.
+3. Si Copilot no conecta, suele ser el proxy: define `HTTPS_PROXY` y `HTTP_PROXY` en las variables de entorno de tu usuario o en *Ajustes → Copilot* (solo admite esas, `NO_PROXY` y `NODE_EXTRA_CA_CERTS`).
 4. **Iniciar sesión en Copilot** abre una ventana con Copilot CLI: escribe `/login`.
 
 **Los dos modos:**
 - **Consultar** sobre una rama, un DP o todo lo que ve el monitor. Copilot lee el código en una copia local, que se descarga con tu Git. No puede escribir ficheros ni ejecutar más que comandos de lectura de git.
-- **Modificar una feature.** Copilot cambia el código en una copia local de la rama. No puede hacer commit ni push, y solo ejecuta comandos si lo activas en Ajustes. Ves el diff en la app y, si lo apruebas, la app hace el commit y el push a la rama con tu Git.
+- **Modificar una feature.** Copilot cambia el código en una copia local de la rama. Solo puede escribir ficheros y leer con git: **no ejecuta otros comandos** (no hay opción para permitirlo), ni hace commit ni push. Ves el diff en la app y, si lo apruebas, la app hace el commit y el push a la rama con tu Git.
 
 Las copias locales viven en `%USERPROFILE%\.monitor-pases\repos` y `copilot\`.
 
@@ -163,12 +163,13 @@ GitHub da a cada persona un número de llamadas por hora (normalmente 5.000).
 
 ## Seguridad
 
-- **Solo `127.0.0.1`:** el servidor solo escucha en la propia máquina.
-- **Cabecera `Host` comprobada.**
-- **Clave de sesión en cada llamada:** otra web abierta en el navegador no puede usar la app.
-- **Nada se descarga de internet:** la interfaz va dentro.
-- **Los tokens no se guardan:** los gestiona Git. Si pones uno a mano, queda en `%USERPROFILE%\.monitor-pases\config.json`.
-- **Copilot CLI se ejecuta con Node directamente,** sin pasar por `cmd`, para que el texto de una pregunta no pueda colarse como comando.
+Todo el detalle, para la revisión de ciberseguridad: **[SEGURIDAD.md](SEGURIDAD.md)** (arquitectura, datos, qué sale de la VDI, controles, riesgos residuales y cómo comprobarlo). En resumen:
+
+- **Solo `127.0.0.1`,** con la cabecera `Host` comprobada y una **clave de sesión** de 256 bits que no se sirve por HTTP (ni otra web ni otro usuario de la máquina pueden usar la app).
+- **Nada se descarga de internet** y la app **no instala nada**.
+- **Los tokens no se guardan:** los gestiona Git. Si pones uno a mano, queda **cifrado con DPAPI**. Solo viajan por HTTPS y solo a su servidor (las redirecciones a otro servidor van sin credenciales).
+- **Ningún proceso pasa por `cmd`** y los ajustes que deciden qué se ejecuta solo se leen de los Ajustes de usuario de VS Code (nunca de un repositorio abierto).
+- **Copilot con permisos cerrados:** lee con git y, al modificar, escribe en una copia local; nada más.
 - **La app no envía nada fuera de la VDI** ni se conecta a ningún GitHub de NFQ. Solo sale lo que **descarga** la persona: DPs y componentes (DP, release, feature, nombre, tipo y subida) y, si los descarga tras revisarlos, los diagnósticos de Jira y del package descriptor (sin contenido).
 
 ## Configuración del equipo

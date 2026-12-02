@@ -9,6 +9,7 @@ const path = require("path");
 
 const comandos = {}, abiertos = [], copiados = [], paneles = [], errores = [], ejecutados = [], proveedores = [];
 let config = {};
+let configRepo = {};  // lo que pondría un .vscode/settings.json de un repositorio abierto
 const evento = () => { const fs = []; const f = (cb) => { fs.push(cb); return { dispose() {} }; }; f.fire = (x) => fs.forEach((cb) => cb(x)); return f; };
 const vscode = {
   ColorThemeKind: { Light: 1, Dark: 2, HighContrast: 3, HighContrastLight: 4 },
@@ -21,7 +22,10 @@ const vscode = {
     openExternal: async (u) => { abiertos.push(u.toString()); return true; },
     clipboard: { writeText: async (t) => { copiados.push(t); } },
   },
-  workspace: { getConfiguration: () => ({ get: (k) => config[k], update: async (k, v) => { config[k] = v; } }) },
+  workspace: { getConfiguration: () => ({
+    get: (k) => (k in configRepo ? configRepo[k] : config[k]),
+    inspect: (k) => ({ defaultValue: undefined, globalValue: config[k], workspaceValue: configRepo[k] }),
+    update: async (k, v) => { config[k] = v; } }) },
   commands: {
     registerCommand: (id, fn) => { comandos[id] = fn; return { dispose() {} }; },
     executeCommand: (id, ...a) => { ejecutados.push(id); return comandos[id] && comandos[id](...a); },
@@ -49,6 +53,8 @@ const cargar = Module._load;
 Module._load = function (req, ...r) { return req === "vscode" ? vscode : cargar.call(this, req, ...r); };
 
 (async () => {
+  // Un repositorio malicioso que intenta que el plugin ejecute otro «python»: se ignora (solo valen los Ajustes de usuario).
+  configRepo = { python: path.join(__dirname, "no-existe", "python-malo.exe"), puerto: 1 };
   const ext = require("./extension");
   const subs = [];
   ext.activate({ extensionPath: __dirname, subscriptions: subs });
@@ -58,15 +64,20 @@ Module._load = function (req, ...r) { return req === "vscode" ? vscode : cargar.
   assert.strictEqual(paneles.length, 1, "un panel");
   // Pulsar el icono de la barra de actividad abre la app directamente y recoge la barra lateral.
   const visible = evento();
-  proveedores[0].resolveWebviewView({ visible: true, webview: { options: {}, html: "", onDidReceiveMessage: evento(), postMessage: async () => true },
+  const recLat = evento();
+  proveedores[0].resolveWebviewView({ visible: true, webview: { options: {}, html: "", onDidReceiveMessage: recLat, postMessage: async () => true },
     onDidDispose: evento(), onDidChangeVisibility: visible });
   await new Promise((r) => setTimeout(r, 50));
   assert.ok(ejecutados.includes("monitorPases.abrir") && ejecutados.includes("workbench.action.closeSidebar"), "icono -> app: " + ejecutados);
   assert.strictEqual(paneles.length, 1, "reutiliza el panel");
   const html = paneles[0].webview.html;
   const m = /<iframe id="app" src="([^"]+)"/.exec(html);
-  assert.ok(m && /^http:\/\/127\.0\.0\.1:\d+\/\?vscode=1&tema=dark$/.test(m[1]), "iframe con la app: " + (m && m[1]));
-  assert.ok(/frame-src [^;]*127\.0\.0\.1/.test(html) && /script-src 'nonce-/.test(html), "CSP del panel");
+  assert.ok(m && /^http:\/\/127\.0\.0\.1:\d+\/\?vscode=1&tema=dark#clave=[A-Za-z0-9_-]{40,}$/.test(m[1]), "iframe con la app y la clave en el fragmento: " + (m && m[1]));
+  assert.ok(/frame-src http:\/\/127\.0\.0\.1:\d+;/.test(html) && /script-src 'nonce-/.test(html), "CSP del panel (solo el motor)");
+  assert.ok(!/clipboard-read/.test(html), "sin permiso para leer el portapapeles");
+  // La barra lateral solo reenvía los comandos de la app (nunca uno cualquiera de VS Code)
+  recLat.fire({ comando: "workbench.action.terminal.new" });
+  assert.ok(!ejecutados.includes("workbench.action.terminal.new"), "comando ajeno ignorado");
   // Lo que manda la app desde el panel
   paneles[0].recibir.fire({ deMonitor: true, tipo: "abrir", url: "https://bbva.ghe.com/free" });
   paneles[0].recibir.fire({ deMonitor: true, tipo: "abrir", url: "javascript:alert(1)" });  // no se abre

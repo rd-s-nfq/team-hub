@@ -134,6 +134,79 @@ class TestGspYDescriptor(unittest.TestCase):
         self.assertTrue(solo.buscar("PROC_TRES.gsp") and not solo.buscar("src/objetos/T_UNO.sql"))
 
 
+class TestSeguridadSinRed(unittest.TestCase):
+    def test_xml_sin_entidades(self):
+        """Un package descriptor malicioso no expande entidades («billion laughs») ni lee ficheros."""
+        from mp import descriptor as D
+        bomba = (b'<?xml version="1.0"?><!DOCTYPE l [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">'
+                 b'<!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;"><!ENTITY d "&c;&c;&c;&c;&c;&c;&c;&c;&c;&c;">]><x>&d;</x>')
+        raiz, _ = D._analizar(bomba)
+        self.assertTrue(raiz is None or len(raiz.text or "") < 50)
+        raiz, _ = D._analizar(b'<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><x>&e;</x>')
+        self.assertTrue(raiz is None or "root" not in (raiz.text or ""))
+        with self.assertRaises(Exception):
+            D._xml(b'<!DOCTYPE x [<!ENTITY e "y">]><x>&e;</x>')
+        self.assertEqual(D._analizar(b'<a xmlns="urn:x"><Tasks><t name="X.gsp"/></Tasks></a>')[0].tag, "{urn:x}a")
+
+    def test_curl_sin_token_en_la_linea_de_comandos(self):
+        """Con el transporte curl, el token va en un fichero temporal, no en los argumentos (que ven otros procesos)."""
+        from mp import curl
+        vistos = {}
+
+        class R:
+            returncode = 0
+            stderr = b""
+
+        def falso(args, **kw):
+            vistos["args"] = list(args)
+            cab = args[args.index("-H") + 1]
+            vistos["fichero"] = open(cab[1:], encoding="utf-8").read() if cab.startswith("@") else ""
+            open(args[args.index("-D") + 1], "w").write("HTTP/1.1 200 OK\r\n\r\n")
+            open(args[args.index("-o") + 1], "w").write("{}")
+            return R()
+        orig_run, orig_exe = curl.subprocess.run, curl._exe
+        curl.subprocess.run, curl._exe = falso, (lambda: "curl")
+        curl._VERSION["curl"] = (8, 5)
+        try:
+            estado, _, _ = curl.peticion_curl("GET", "https://api.bbva.ghe.com/user", {"Authorization": "Bearer token-secreto"},
+                                              None, True, "", "", 10)
+        finally:
+            curl.subprocess.run, curl._exe = orig_run, orig_exe
+        self.assertEqual(estado, 200)
+        self.assertNotIn("token-secreto", " ".join(vistos["args"]))
+        self.assertIn("token-secreto", vistos["fichero"])
+        self.assertIn("=https", vistos["args"])
+        if os.name == "nt":
+            self.assertIn("--ssl-revoke-best-effort", vistos["args"])
+
+    def test_terceros_sin_cambios(self):
+        """El código de terceros que va dentro (Preact + htm y las fuentes) es exactamente el revisado."""
+        import hashlib
+        import re as _re
+        web = Path(__file__).resolve().parent.parent / "web"
+        lineas = (web / "vendor" / "LICENCIAS.txt").read_text(encoding="utf-8")
+        huellas = _re.findall(r"^([0-9a-f]{64})  (\S+)$", lineas, _re.M)
+        self.assertEqual(len(huellas), 4)
+        for h, ruta in huellas:
+            self.assertEqual(hashlib.sha256((web / ruta).read_bytes()).hexdigest(), h, ruta)
+        # Y la interfaz no carga nada de fuera ni usa HTML crudo.
+        for f in web.glob("*.js"):
+            texto = f.read_text(encoding="utf-8")
+            self.assertNotRegex(texto, r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function", f.name)
+            self.assertNotRegex(texto, r"""(?:src|href)=["']https?://""", f.name)
+        self.assertNotRegex((web / "index.html").read_text(encoding="utf-8"), r"https?://")
+
+    def test_secretos_cifrados_en_disco(self):
+        from mp import secreto
+        if os.name == "nt":
+            c = secreto.proteger("token-secreto")
+            self.assertTrue(c.startswith(secreto.MARCA) and "token-secreto" not in c)
+            self.assertEqual(secreto.desproteger(c), "token-secreto")
+        else:
+            self.assertEqual(secreto.proteger("x"), "x")
+        self.assertEqual(secreto.desproteger("sin-cifrar"), "sin-cifrar")
+
+
 class TestRamaProduccion(unittest.TestCase):
     """Producción es main (aunque haya una master abandonada); la fijada para el repo manda."""
 
@@ -930,8 +1003,96 @@ class TestConGitHubSimulado(unittest.TestCase):
         self.assertEqual(self._pedir("/api/estado", {"Host": host, "X-Monitor-Clave": self.http.clave, "Origin": "https://malo.example"})[0], 403)
         estado, cuerpo = self._pedir("/", {"Host": host})
         self.assertEqual(estado, 200)
-        self.assertIn(self.http.clave.encode(), cuerpo)
+        # La clave NO se sirve por HTTP: otro usuario de la misma máquina no puede leerla.
+        self.assertNotIn(self.http.clave.encode(), cuerpo)
+        for ruta in ("/index.html", "/comun.js", "/app.js"):
+            self.assertNotIn(self.http.clave.encode(), self._pedir(ruta, {"Host": host})[1])
+        estado, cuerpo = self._pedir("/ping", {"Host": host})
+        ping = json.loads(cuerpo)
+        self.assertEqual(ping["id"], self.http.huella)
+        self.assertNotIn(self.http.clave, cuerpo.decode())
         self.assertEqual(self._pedir("/../mp/config.py", {"Host": host})[0], 404)
+        self.assertEqual(self._pedir("/%2e%2e/mp/config.py", {"Host": host})[0], 404)
+        # Cuerpo con longitud no válida: se rechaza sin romper el servidor.
+        c = http.client.HTTPConnection("127.0.0.1", self.http.puerto, timeout=5)
+        c.putrequest("POST", "/api/estado", skip_host=True)
+        for k, v in (("Host", host), ("X-Monitor-Clave", self.http.clave), ("Content-Length", "-5")):
+            c.putheader(k, v)
+        c.endheaders()
+        self.assertEqual(c.getresponse().status, 413)
+        self.assertEqual(self._pedir("/api/estado", {"Host": host, "X-Monitor-Clave": self.http.clave})[0], 200)
+
+    def test_sesion_guardada_para_otra_ventana(self):
+        """La clave se guarda en la carpeta de datos de la persona y el motor se reconoce por su huella."""
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        import monitor
+        self.http.guardar_sesion()
+        s = json.loads((self.cfg.dir / "sesion.json").read_text(encoding="utf-8"))
+        self.assertEqual((s["puerto"], s["clave"]), (self.http.puerto, self.http.clave))
+        self.assertEqual(monitor._mi_motor(self.cfg), (self.http.puerto, self.http.clave))
+        # Otro motor en ese puerto (otra clave): no es el nuestro.
+        (self.cfg.dir / "sesion.json").write_text(json.dumps({"puerto": self.http.puerto, "clave": "otra"}), encoding="utf-8")
+        self.assertIsNone(monitor._mi_motor(self.cfg))
+        self.http.guardar_sesion()
+
+    def test_token_solo_a_la_api_de_github_bbva(self):
+        """El token no viaja a otra dirección (aunque llegue en los datos) ni en una redirección a otro servidor."""
+        from mp.ghe import Cliente, ErrorGHE, RedireccionSegura
+        cfg = self.cfg.get()
+        cli = Cliente(cfg["bbva"]["api"], "demo")
+        puerto = int(cfg["bbva"]["api"].rsplit(":", 1)[1])
+        antes = len(self.pedidas)
+        try:
+            cli.get("http://localhost:%d/user" % puerto, etag=False)  # otro origen (localhost frente a 127.0.0.1)
+        except ErrorGHE:
+            pass
+        self.assertTrue(self.pedidas[antes:])
+        self.assertFalse([h for m, p, h in self.pedidas[antes:] if any(k.lower() == "authorization" for k in h)])
+        cli.get("user", etag=False)  # a su API, sí
+        self.assertTrue(any(k.lower() == "authorization" for k in self.pedidas[-1][2]))
+        # Redirección a otro servidor: se quitan Authorization y Cookie.
+        req = urllib.request.Request("https://api.bbva.ghe.com/x", headers={"Authorization": "Bearer t", "Cookie": "s=1"})
+        nueva = RedireccionSegura().redirect_request(req, None, 302, "Found", {}, "https://almacen.example/log")
+        self.assertFalse(nueva.has_header("Authorization") or nueva.has_header("Cookie"))
+        misma = RedireccionSegura().redirect_request(req, None, 302, "Found", {}, "https://api.bbva.ghe.com/y")
+        self.assertTrue(misma.has_header("Authorization"))
+        # Credenciales nunca en claro fuera de la máquina.
+        with self.assertRaises(ErrorGHE):
+            Cliente("http://api.bbva.ghe.com", "token-secreto")
+        from mp.jira import ClienteJira
+        with self.assertRaises(ErrorGHE):
+            ClienteJira("http://jira.example", ("token", "t"))
+
+    def test_copilot_con_permisos_cerrados(self):
+        """Copilot no puede ejecutar comandos aunque la configuración (antigua) lo pida, y solo trabaja con GitHub BBVA."""
+        from mp.asistente import Asistente
+        a = Asistente(self.cfg, self.mon, self.app.ses)
+        a._lanzador = lambda: (["copilot"], "", "")
+        cop = dict(self.cfg.get()["copilot"])
+        try:
+            self.cfg.actualizar({"copilot": {"permitirComandos": True, "opciones": "--allow-all-tools --allow-tool shell",
+                                             "modelo": "gpt; rm -rf /", "entorno": "HTTPS_PROXY=http://proxy:8080\nNODE_OPTIONS=--require malo.js\nPATH=C:\\malo"}})
+            for modo in ("consultar", "modificar"):
+                args = a._argumentos({"modo": modo, "_ctxdir": Path(self.dir)}, "hola")
+                self.assertNotIn("--allow-all-tools", args)
+                self.assertNotIn("shell", [args[i + 1] for i, x in enumerate(args) if x == "--allow-tool"])
+                self.assertNotIn("--model", args)
+            self.assertEqual(args[args.index("--deny-tool") + 1], "shell(git push)")
+            env = a._env()
+            self.assertEqual(env.get("HTTPS_PROXY"), "http://proxy:8080")
+            self.assertNotEqual(env.get("NODE_OPTIONS"), "--require malo.js")
+            self.assertNotEqual(env.get("PATH"), "C:\\malo")
+            host = self.cfg.get()["bbva"]["host"]
+            self.assertEqual(a._url("equipo-demo/rdr-javas"), "https://%s/equipo-demo/rdr-javas.git" % host)
+            for malo in ("../otro", "a/b/c", "x;y/z", ""):
+                with self.assertRaises(ValueError):
+                    a._url(malo)
+            with self.assertRaises(ValueError):  # la app no instala software
+                a.instalar()
+        finally:
+            self.cfg.actualizar({"copilot": cop})
+
+
 
 
 if __name__ == "__main__":

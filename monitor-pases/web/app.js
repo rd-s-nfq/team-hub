@@ -591,7 +591,7 @@ function VistaPase({ estado, aviso, preseleccion, limpiarPreseleccion }) {
           <h2>Pases guardados</h2>
           ${pases?.pases?.length ? html`<ul class="historial">${pases.pases.slice(0, 8).map((x) => html`<li key=${x.fichero}>
             <span><button class="btn btn-t btn-s" style="padding:0;height:auto;font-weight:700" onClick=${() => setFecha(x.pase)}>Pase del ${fCorta(x.pase + "T12:00:00")}</button> · ${plural(x.componentes, "componente", "componentes")}</span>
-            <span class="l2">${x.subido ? html`Subido ${hace(x.subido.fecha)} · <a href=${x.subido.fichero} target="_blank" rel="noopener noreferrer">ver en GitHub</a>` : "Solo en la VDI"}</span>
+            <span class="l2">Guardado en la VDI</span>
           </li>`)}</ul>` : html`<p class="suave" style="margin:0">Ninguno todavía.</p>`}
           <button class="btn btn-s" style="margin-top:12px" onClick=${() => api("abrir-carpeta", {}).then((r) => aviso("Carpeta: " + r.ruta), (e) => aviso(e.message, "mal"))}><${Icono} n="carpeta" /> Abrir la carpeta</button>
         </div>
@@ -857,16 +857,13 @@ function VistaAjustes({ estado, aviso, recargar, jira, recargarJira }) {
 
     <section class="caja" aria-labelledby="aj-cop">
       <h2 id="aj-cop">Copilot CLI</h2>
-      <p>Lo usan los asistentes de la pestaña Copilot. Se instala y se inicia sesión desde esa pestaña.</p>
+      <p>Lo usan los asistentes de la pestaña Copilot. Se instala con el procedimiento de la empresa; la sesión se inicia desde esa pestaña. Copilot solo puede leer el código con git y, al modificar, escribir en la copia local: no puede ejecutar otros comandos.</p>
       <div class="rejilla">
         <label class="campo ancho"><span>Ruta de Copilot CLI (si no la encuentra sola)</span><input class="inp mono" value=${cp.entrada || ""} onInput=${(e) => set(["copilot", "entrada"], e.target.value)} placeholder="gh copilot  o  C:\\Users\\…\\copilot.exe" />
           <small>Si en una terminal te funciona <span class="mono">gh copilot</span>, escribe aquí <span class="mono">gh copilot</span>. Si te funciona <span class="mono">copilot</span>, ejecuta <span class="mono">where copilot</span> y pega la primera ruta.</small></label>
         <label class="campo"><span>Modelo (opcional)</span><input class="inp mono" value=${cp.modelo || ""} onInput=${(e) => set(["copilot", "modelo"], e.target.value)} placeholder="el que tenga Copilot por defecto" /></label>
-        <label class="campo"><span>Opciones extra de copilot</span><input class="inp mono" value=${cp.opciones || ""} onInput=${(e) => set(["copilot", "opciones"], e.target.value)} placeholder="--log-level debug" /></label>
-        <label class="campo ancho"><span>Variables de entorno para npm y Copilot (una por línea)</span>
+        <label class="campo ancho"><span>Proxy y certificados para Copilot (una variable por línea; solo HTTP_PROXY, HTTPS_PROXY, NO_PROXY y NODE_EXTRA_CA_CERTS)</span>
           <textarea class="inp" rows="3" value=${cp.entorno || ""} onInput=${(e) => set(["copilot", "entorno"], e.target.value)} placeholder=${"HTTPS_PROXY=http://proxy:8080\nHTTP_PROXY=http://proxy:8080\nNODE_EXTRA_CA_CERTS=C:\\certs\\empresa.pem"} /></label>
-        <label class="interruptor ancho"><input type="checkbox" checked=${!!cp.permitirComandos} onChange=${(e) => set(["copilot", "permitirComandos"], e.target.checked)} />
-          Al modificar, dejar que Copilot ejecute comandos (compilar, probar). Nunca puede hacer commit ni push.</label>
       </div>
     </section>
 

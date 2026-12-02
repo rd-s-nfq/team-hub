@@ -1,7 +1,17 @@
 // RDR Coding · piezas comunes de la interfaz (API, utilidades, iconos).
 import { html } from "./vendor/preact-htm.mjs";
 
-export const CLAVE = document.querySelector('meta[name="clave"]')?.content || "";
+/* Clave de sesión de la API. No se sirve por HTTP: llega en el fragmento de la URL (#clave=…, que el
+   navegador no manda al servidor), se guarda en la sesión de esta pestaña y se quita de la barra. */
+export const CLAVE = (() => {
+  const m = /(?:^#|&)clave=([A-Za-z0-9_-]{20,})/.exec(location.hash || "");
+  if (m) {
+    try { sessionStorage.setItem("mp-clave", m[1]); } catch { /* sin almacenamiento: vale para esta carga */ }
+    try { history.replaceState(null, "", location.pathname + location.search); } catch { /* nada */ }
+    return m[1];
+  }
+  try { return sessionStorage.getItem("mp-clave") || ""; } catch { return ""; }
+})();
 export const PALETA = ["#85C8FF", "#9694FF", "#FFB56B", "#88E783", "#8BE1E9", "#FFE761"];
 
 export async function apiReal(ruta, cuerpo) {
@@ -144,7 +154,7 @@ export function ChipDP({ d, repo }) {
     onClick=${(e) => { e.stopPropagation(); irA({ vista: "dp", repo, cod: d.cod }); }}>${d.cod}</button>`;
 }
 
-/* Markdown sencillo (PRs, comentarios, respuestas de Copilot) sin innerHTML:
+/* Markdown sencillo (PRs, comentarios, respuestas de Copilot) sin HTML crudo (todo escapado):
    párrafos, títulos, listas, citas, bloques de código, tablas, `código`,
    **negrita**, *cursiva* y enlaces http(s). */
 function enLinea(t) {

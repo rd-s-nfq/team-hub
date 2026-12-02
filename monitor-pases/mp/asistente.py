@@ -4,8 +4,10 @@
   contesta. No puede escribir ficheros ni ejecutar más que comandos de git de
   lectura.
 - Modificación: Copilot cambia el código en una copia local de la rama de la
-  feature. Nada se sube solo: la persona revisa el diff en la app y, si lo
-  aprueba, la app hace el commit y el push a la rama.
+  feature. Solo puede escribir ficheros y usar git de lectura: NUNCA ejecutar
+  otros comandos (no hay opción para permitirlo). Nada se sube solo: la
+  persona revisa el diff en la app y, si lo aprueba, la app hace el commit y
+  el push a esa rama de GitHub BBVA (a ningún otro sitio).
 
 Copilot CLI se ejecuta directamente (su .exe, o `node <entrada del paquete>`),
 sin pasar por cmd: así el texto de una pregunta nunca se interpreta como comando.
@@ -16,7 +18,6 @@ locales se hacen con el git de la VDI y sus credenciales.
 
 import os
 import re
-import shlex
 import glob
 import json
 import shutil
@@ -40,6 +41,12 @@ LECTURA = ["shell(git log)", "shell(git show)", "shell(git diff)", "shell(git st
            "shell(git ls-files)"]
 PROHIBIDO = ["shell(git push)", "shell(git commit)", "shell(git reset)", "shell(git checkout)", "shell(git switch)",
              "shell(git rebase)", "shell(git merge)", "shell(git remote)", "shell(rm)", "shell(del)", "shell(rmdir)"]
+
+
+# Variables de entorno que se pueden poner a Copilot desde Ajustes: solo las de red (proxy y certificados).
+ENTORNO_PERMITIDO = {"HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "NODE_EXTRA_CA_CERTS", "NPM_CONFIG_PROXY",
+                     "NPM_CONFIG_HTTPS_PROXY", "NPM_CONFIG_CAFILE"}
+RE_MODELO = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
 
 
 def _ejecutar(args, cwd=None, timeout=120, env=None):
@@ -111,7 +118,7 @@ class Asistente:
         for linea in str(self.cfg.get()["copilot"].get("entorno") or "").splitlines():
             if "=" in linea and not linea.strip().startswith("#"):
                 k, v = linea.split("=", 1)
-                if k.strip():
+                if k.strip().upper() in ENTORNO_PERMITIDO and "\n" not in v:
                     env[k.strip()] = v.strip()
         return env
 
@@ -298,12 +305,9 @@ class Asistente:
                 "ruta": ("gh copilot (%s)" % ruta[3:]) if ruta and ruta.startswith("gh:") else ruta, "git": v_git, "problemas": problemas}
 
     def instalar(self):
-        npm = shutil.which("npm")
-        if not npm:
-            raise ValueError("No se encuentra npm: instala Node.js (versión %d o superior)." % NODE_MINIMO)
-        self._entrada_cache = None
-        return self._lanzar({"modo": "instalar", "pregunta": "npm install -g %s" % PAQUETE},
-                            lambda t: self._proceso(t, [npm, "install", "-g", PAQUETE], None, self._env(), red=True))
+        """La app no instala software: Copilot CLI se instala con el procedimiento de la empresa."""
+        raise ValueError("RDR Coding no instala nada. Instala Copilot CLI con el procedimiento de software de la empresa "
+                         "(o, si lo tienes permitido, en una terminal: npm install -g %s) y pulsa «Comprobar de nuevo»." % PAQUETE)
 
     def abrir_sesion_copilot(self):
         """Abre Copilot CLI en una ventana propia para iniciar sesión (/login)."""
@@ -395,8 +399,14 @@ class Asistente:
         return sal
 
     def _url(self, repo):
+        """URL del repositorio en GitHub BBVA. Siempre https y en el servidor de GitHub BBVA: las copias locales
+        (y el push de los cambios revisados) nunca pueden ir a otro sitio."""
         c = self.cfg.get()
-        return str(c["copilot"].get("urlRepo") or "https://{host}/{repo}.git").format(host=c["bbva"]["host"], repo=repo)
+        host = str(c["bbva"].get("host") or "").strip().lower()
+        nombre = r"[A-Za-z0-9_-][A-Za-z0-9._-]*"  # sin «.» ni «..» (ni nada que empiece por punto)
+        if not re.fullmatch(r"[a-z0-9.-]+(:\d+)?", host) or not re.fullmatch(nombre + "/" + nombre, repo or ""):
+            raise ValueError("Repositorio o servidor de GitHub BBVA no válido.")
+        return "https://%s/%s.git" % (host, repo)
 
     def _clon(self, repo, t):
         base = self.dir_repos / repo.replace("/", "__")
@@ -484,23 +494,18 @@ class Asistente:
     def _argumentos(self, t, prompt):
         c = self.cfg.get()["copilot"]
         args = list(self._lanzador()[0] or ["copilot"]) + ["-p", prompt, "--add-dir", str(t["_ctxdir"])]
+        # Permisos cerrados: solo git de lectura y, al modificar, escribir ficheros en la copia local.
+        # Ningún otro comando (ni opciones libres que lo permitan).
         if t["modo"] == "consultar":
             args += ["--deny-tool", "write"]
-            for x in LECTURA:
-                args += ["--allow-tool", x]
         else:
-            if c.get("permitirComandos"):
-                args += ["--allow-all-tools"]
-            else:
-                args += ["--allow-tool", "write"]
-                for x in LECTURA:
-                    args += ["--allow-tool", x]
-            for x in PROHIBIDO:
-                args += ["--deny-tool", x]
-        if c.get("modelo"):
-            args += ["--model", c["modelo"]]
-        if c.get("opciones"):
-            args += shlex.split(c["opciones"], posix=(os.name != "nt"))
+            args += ["--allow-tool", "write"]
+        for x in LECTURA:
+            args += ["--allow-tool", x]
+        for x in PROHIBIDO:
+            args += ["--deny-tool", x]
+        if c.get("modelo") and RE_MODELO.match(str(c["modelo"])):
+            args += ["--model", str(c["modelo"])]
         return args
 
     def _prompt(self, t, fichero):
@@ -577,8 +582,8 @@ class Asistente:
                       "Pregunta: %s" % (d, pregunta))
             c = self.cfg.get()["copilot"]
             args = list(cmd) + ["-p", prompt, "--add-dir", str(d), "--deny-tool", "write", "--deny-tool", "shell"]
-            if c.get("modelo"):
-                args += ["--model", c["modelo"]]
+            if c.get("modelo") and RE_MODELO.match(str(c["modelo"])):
+                args += ["--model", str(c["modelo"])]
             self._proceso(t, args, str(d), self._env())
 
         return self._lanzar({"modo": "ayuda", "contexto": {"tipo": "ayuda"}, "pregunta": pregunta}, trabajo)

@@ -13,6 +13,8 @@ import threading
 import time
 from pathlib import Path
 
+from .secreto import MARCA, desproteger, proteger
+
 # Reglas para convertir ficheros cambiados en componentes del pase. Se prueban
 # en orden; la primera que encaja decide. (?P<nombre>…) marca el nombre del
 # componente; si no lo hay, el nombre es el del fichero.
@@ -52,7 +54,7 @@ POR_DEFECTO = {
     },
     "jira": {"url": "", "token": "", "proyectoReleases": "CIBRDR", "campoFeature": "", "campoTechVersion": "", "proxy": "", "ca": "", "navegador": "",
              "proyectoProyectos": "", "tiposProyecto": "Feature, Task", "estadoFin": "Deployed, Discarded"},
-    "copilot": {"entrada": "", "modelo": "", "opciones": "", "permitirComandos": False, "urlRepo": "https://{host}/{repo}.git"},
+    "copilot": {"entrada": "", "modelo": ""},
     "proyectos": {},
     "reglas": REGLAS_POR_DEFECTO,
     "reposSubida": {},
@@ -146,10 +148,24 @@ class Config:
         self.equipo = leer_json(recurso("config-equipo.json"), {}) or {}
         self.base = _mezclar(POR_DEFECTO, self.equipo)
         self.propia = leer_json(self.ruta, {}) or {}
+        # Los tokens se guardan cifrados (DPAPI en Windows): se descifran al leer. Uno guardado sin cifrar
+        # (versiones anteriores) se vuelve a guardar cifrado.
+        reescribir = False
+        for seccion, clave in SECRETOS:
+            s = self.propia.get(seccion)
+            if isinstance(s, dict) and s.get(clave):
+                reescribir |= os.name == "nt" and not str(s[clave]).startswith(MARCA)
+                s[clave] = desproteger(s[clave])
+        # Opciones de Copilot que se han quitado por seguridad (2.9.0): se olvidan.
+        cop = self.propia.get("copilot")
+        if isinstance(cop, dict):
+            for k in ("opciones", "permitirComandos", "urlRepo"):
+                cop.pop(k, None)
         # La app ya no se conecta a GitHub NFQ (2.8.0): se olvida lo que hubiera de él, token incluido.
-        if self.propia.pop("nfq", None) is not None:
-            escribir_json(self.ruta, self.propia)
+        reescribir |= self.propia.pop("nfq", None) is not None
         self.datos = _mezclar(self.base, self.propia)
+        if reescribir:
+            self._guardar()
         self.sesiones = None  # lo pone la app (mp.sesion.Sesiones)
 
     def get(self):
@@ -186,7 +202,12 @@ class Config:
 
     def _guardar(self):
         self.propia = _diferencia(self.datos, self.base)
-        escribir_json(self.ruta, self.propia)
+        en_disco = copy.deepcopy(self.propia)
+        for seccion, clave in SECRETOS:
+            s = en_disco.get(seccion)
+            if isinstance(s, dict) and s.get(clave):
+                s[clave] = proteger(s[clave])
+        escribir_json(self.ruta, en_disco)
         try:
             os.chmod(self.ruta, 0o600)
         except OSError:

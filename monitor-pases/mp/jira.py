@@ -33,7 +33,7 @@ import urllib.request
 
 from . import VERSION
 from .config import escribir_json, leer_json
-from .ghe import ErrorGHE, _diagnostico
+from .ghe import ErrorGHE, RedireccionSegura, _diagnostico, exigir_https
 from .sesion import _git_credencial
 from . import navegador, red
 
@@ -105,8 +105,10 @@ class ClienteJira:
         self.auth = auth  # ("token", token), ("usuario", usuario, clave) o ("cookie", cabecera Cookie)
         self.renovar = renovar  # con cookie: vuelve a sacar la sesión del navegador si caduca (-> auth nueva o None)
         self.timeout = timeout
+        if self.auth:
+            exigir_https(self.url, "Jira")
         ctx = ssl.create_default_context(cafile=ca) if ca else ssl.create_default_context()
-        manejadores = [urllib.request.HTTPSHandler(context=ctx)]
+        manejadores = [urllib.request.HTTPSHandler(context=ctx), RedireccionSegura]
         if proxy == "directo":  # sin proxy aunque lo haya en el sistema o en GitHub BBVA (lo pone mp/red.py)
             manejadores.append(urllib.request.ProxyHandler({}))
         elif proxy:

@@ -47,6 +47,33 @@ class _SinRedireccion(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def origen(url):
+    u = urllib.parse.urlparse(str(url or ""))
+    return (u.scheme.lower(), (u.hostname or "").lower(), u.port or (443 if u.scheme.lower() == "https" else 80))
+
+
+def es_local(url):
+    return (urllib.parse.urlparse(str(url or "")).hostname or "") in ("127.0.0.1", "localhost", "::1")
+
+
+def exigir_https(url, que="GitHub BBVA"):
+    """Credenciales solo por HTTPS (salvo a la propia máquina: la demo y las pruebas)."""
+    if url and urllib.parse.urlparse(str(url)).scheme.lower() != "https" and not es_local(url):
+        raise ErrorGHE("La dirección de %s tiene que ser https://." % que, pista="Corrígela en Ajustes → Conexión.")
+
+
+class RedireccionSegura(urllib.request.HTTPRedirectHandler):
+    """Sigue las redirecciones, pero si cambian de servidor (o pasan a http) quita las credenciales
+    (Authorization y Cookie): urllib las reenviaría tal cual."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        nueva = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if nueva is not None and origen(newurl) != origen(req.full_url):
+            for k in ("Authorization", "Cookie"):
+                nueva.remove_header(k)
+                nueva.unredirected_hdrs.pop(k, None)
+        return nueva
+
+
 def api_de_host(host):
     """bbva.ghe.com -> https://api.bbva.ghe.com · github.com -> https://api.github.com
     · cualquier otro (GitHub Enterprise Server) -> https://<host>/api/v3"""
@@ -94,11 +121,13 @@ class Cliente:
         self.transporte = transporte or "python"
         self.proxy = proxy or ""
         self.ca = ca or ""
+        if self.token:
+            exigir_https(self.api)
         ctx = ssl.create_default_context(cafile=ca) if ca else ssl.create_default_context()
         manejadores = [urllib.request.HTTPSHandler(context=ctx)]
         if proxy:
             manejadores.append(urllib.request.ProxyHandler({"https": proxy, "http": proxy}))
-        self._abrir = urllib.request.build_opener(*manejadores)
+        self._abrir = urllib.request.build_opener(RedireccionSegura, *manejadores)
         self._abrir_sin = urllib.request.build_opener(_SinRedireccion, *manejadores)
         self.etags = {}  # url -> [etag, datos]
         self._cerrojo = threading.Lock()
@@ -120,7 +149,8 @@ class Cliente:
         """-> (estado, cabeceras(dict en minúsculas), bytes). No lanza por HTTP != 2xx."""
         if self.reserva and self.restante is not None and self.restante <= self.reserva and (self.reinicio or 0) > time.time():
             raise ErrorCuota(self.reinicio, url)
-        h = self._cabeceras(auth, cabeceras)
+        # El token solo va a la API de GitHub BBVA (nunca a otra dirección que llegue en los datos).
+        h = self._cabeceras(auth and origen(url) == origen(self.api), cabeceras)
         datos = None
         if cuerpo is not None:
             datos = json.dumps(cuerpo).encode("utf-8")

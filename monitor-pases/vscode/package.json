@@ -2,7 +2,7 @@
   "name": "monitor-pases",
   "displayName": "RDR Coding",
   "description": "RDR Coding by NFQ: GitHub BBVA, Jira, DPs y el pase en VS Code.",
-  "version": "2.8.0",
+  "version": "2.9.0",
   "publisher": "nfq",
   "private": true,
   "license": "SEE LICENSE IN LICENSE.txt",
@@ -105,12 +105,14 @@
         "monitorPases.python": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Ruta de `python.exe` (3.8 o superior). Vacío: el lanzador `py -3` o el `python` del PATH."
+          "markdownDescription": "Ruta de `python.exe` (3.8 o superior). Vacío: el lanzador `py -3` o el `python` del PATH. Solo se lee de los Ajustes de usuario (nunca de los de un repositorio abierto).",
+          "scope": "machine"
         },
         "monitorPases.puerto": {
           "type": "number",
           "default": 0,
-          "description": "Puerto local del motor. 0: el de siempre (8765, o el siguiente libre)."
+          "description": "Puerto local del motor. 0: el de siempre (8765, o el siguiente libre).",
+          "scope": "machine"
         },
         "monitorPases.arrancarAlIniciar": {
           "type": "boolean",
@@ -129,5 +131,11 @@
         }
       }
     }
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
   }
 }

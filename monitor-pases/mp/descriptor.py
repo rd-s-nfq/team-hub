@@ -15,6 +15,7 @@ coinciden: nunca valores, para que pueda salir de la VDI.
 
 import re
 import xml.etree.ElementTree as ET
+import xml.parsers.expat as expat
 
 ALGORITMO = 2  # sube si cambia cómo se cruzan entradas y ficheros (se recalcula todo)
 LECTOR = 3  # sube si cambia cómo se lee el XML (se vuelve a pedir el descriptor de cada DP)
@@ -50,6 +51,32 @@ _DECL = re.compile(r"^\s*<\?xml[^>]*\?>")
 _ENTIDAD = re.compile(r"&(?!(?:amp|lt|gt|quot|apos);|#)[A-Za-z_][\w.-]*;")
 
 
+class _NoPermitido(ValueError):
+    pass
+
+
+def _prohibir(*_):
+    raise _NoPermitido("DTD o entidades no permitidas")
+
+
+def _xml(datos):
+    """El árbol del XML con expat cerrado: sin DTD ni declaraciones de entidades (nada de «billion laughs» ni
+    entidades externas, aunque el Python de la VDI traiga un expat antiguo). Mismo resultado que ElementTree."""
+    tb = ET.TreeBuilder()
+    p = expat.ParserCreate(namespace_separator="}")
+    nombre = lambda n: "{" + n if "}" in n else n
+    p.StartElementHandler = lambda n, a: tb.start(nombre(n), {nombre(k): v for k, v in a.items()})
+    p.EndElementHandler = lambda n: tb.end(nombre(n))
+    p.CharacterDataHandler = tb.data
+    p.StartDoctypeDeclHandler = p.EntityDeclHandler = p.UnparsedEntityDeclHandler = _prohibir
+    p.ExternalEntityRefHandler = _prohibir
+    try:
+        p.Parse(datos, True)
+        return tb.close()
+    except (_NoPermitido, expat.ExpatError) as e:
+        raise ET.ParseError(str(e))
+
+
 def _analizar(datos):
     """El XML tal como venga: UTF-8, UTF-16 (habitual en herramientas de Windows), Latin-1/cp1252,
     con DTD o con entidades que no están definidas. -> (raíz, "") o (None, error)."""
@@ -59,7 +86,7 @@ def _analizar(datos):
     error = "vacío"
     # 1. Los bytes tal cual (sin DTD): el analizador respeta el BOM y la codificación que declare el XML.
     try:
-        return ET.fromstring(_DTD_B.sub(b"", datos)), ""
+        return _xml(_DTD_B.sub(b"", datos)), ""
     except ET.ParseError as e:
         error = str(e).split(":")[0]
     # 2. Como texto, probando codificaciones, sin la declaración, sin DTD y sin entidades desconocidas.
@@ -71,7 +98,7 @@ def _analizar(datos):
             continue
         t = _ENTIDAD.sub(" ", _DTD.sub("", _DECL.sub("", t.lstrip("﻿"))))
         try:
-            return ET.fromstring(t), ""
+            return _xml(t), ""
         except ET.ParseError as e:
             error = str(e).split(":")[0]
     return None, error

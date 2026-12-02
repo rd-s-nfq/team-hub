@@ -1,10 +1,19 @@
 """Servidor local de la app (solo 127.0.0.1).
 
-Seguridad: escucha solo en la máquina, comprueba la cabecera Host (contra
-DNS rebinding) y cada llamada a /api lleva una clave aleatoria que solo
-conoce la página servida en esta sesión. Los tokens no salen nunca hacia la
-página.
+Seguridad (ver monitor-pases/SEGURIDAD.md):
+- Escucha solo en 127.0.0.1 y comprueba la cabecera Host (contra DNS rebinding).
+- Cada llamada a /api lleva una clave aleatoria de 256 bits que NO se sirve por
+  HTTP: la conoce quien arranca el motor (el plugin la lee de su salida; el
+  navegador la recibe en el fragmento de la URL, que no viaja al servidor) y
+  queda en la carpeta de datos de la persona (sesion.json) para reutilizar un
+  motor ya abierto. Otro usuario de la misma máquina no puede obtenerla.
+- /ping solo dice que es la app y una huella de la clave (para que el plugin
+  no confunda el motor de otra persona con el suyo).
+- Los tokens no salen nunca hacia la página.
 """
+
+import hashlib
+import hmac
 
 import json
 import mimetypes
@@ -48,6 +57,11 @@ def _git(*args):
         return ""
 
 
+def huella(clave):
+    """Huella pública de la clave (no permite recuperarla): la da /ping."""
+    return hashlib.sha256(str(clave).encode("utf-8")).hexdigest()[:16]
+
+
 def pistas_git(host):
     """Proxy y certificados que usa git (que en la VDI ya funciona con BBVA)."""
     return {"proxy": _git("http.https://%s.proxy" % host) or _git("http.proxy") or _git("https.proxy"),
@@ -57,7 +71,8 @@ def pistas_git(host):
 class App:
     def __init__(self, config, monitor, puerto, demo=False, sesiones=None):
         self.cfg, self.mon, self.puerto, self.demo = config, monitor, puerto, demo
-        self.clave = secrets.token_urlsafe(24)
+        self.clave = secrets.token_urlsafe(32)
+        self.huella = huella(self.clave)
         self.ses = sesiones or config.sesiones or Sesiones(config, demo)
         config.sesiones = self.ses
         self.diffs = Diffs(config, monitor)
@@ -267,7 +282,7 @@ class App:
         if metodo == "GET" and ruta == "/api/copilot/estado":
             return self.copilot.estado()
         if metodo == "POST" and ruta == "/api/copilot/instalar":
-            return {"id": self.copilot.instalar()}
+            return self.copilot.instalar()  # ya no instala: explica cómo hacerlo
         if metodo == "POST" and ruta == "/api/copilot/sesion":
             return self.copilot.abrir_sesion_copilot()
         if metodo == "POST" and ruta == "/api/copilot/preguntar":
@@ -375,6 +390,9 @@ class App:
             def _host_ok(self):
                 return (self.headers.get("Host") or "") in hosts
 
+            def _clave_ok(self, valor):
+                return hmac.compare_digest(str(valor or "").encode("utf-8"), app.clave.encode("utf-8"))
+
             def _estatico(self):
                 ruta = urllib.parse.urlparse(self.path).path
                 if ruta in ("/", ""):
@@ -385,7 +403,6 @@ class App:
                 datos = destino.read_bytes()
                 tipo = mimetypes.guess_type(str(destino))[0] or "application/octet-stream"
                 if destino.name == "index.html":
-                    datos = datos.replace(b"__CLAVE__", app.clave.encode())
                     tipo = "text/html; charset=utf-8"
                 csp = ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
                        "font-src 'self'; connect-src 'self'; frame-ancestors 'self' vscode-webview: vscode-file:; base-uri 'none'")
@@ -393,8 +410,8 @@ class App:
                 self._enviar(200, datos, tipo, {"Content-Security-Policy": csp})
 
             def _api(self, metodo):
-                if self.headers.get("X-Monitor-Clave") != app.clave:
-                    return self._enviar(403, {"error": "Clave de sesión incorrecta. Recarga la página."})
+                if not self._clave_ok(self.headers.get("X-Monitor-Clave")):
+                    return self._enviar(403, {"error": "Clave de sesión incorrecta: abre RDR Coding desde VS Code (o con MonitorPases.exe)."})
                 origen = self.headers.get("Origin")
                 if origen and urllib.parse.urlparse(origen).netloc not in hosts:
                     return self._enviar(403, {"error": "Origen no permitido."})
@@ -402,8 +419,11 @@ class App:
                 q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
                 cuerpo = {}
                 if metodo == "POST":
-                    n = int(self.headers.get("Content-Length") or 0)
-                    if n > MAX_CUERPO:
+                    try:
+                        n = int(self.headers.get("Content-Length") or 0)
+                    except ValueError:
+                        n = -1
+                    if n < 0 or n > MAX_CUERPO:
                         return self._enviar(413, {"error": "Demasiado grande."})
                     try:
                         cuerpo = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
@@ -418,13 +438,14 @@ class App:
                 except LookupError as e:
                     return self._enviar(404, {"error": str(e)})
                 except Exception as e:  # noqa
-                    return self._enviar(500, {"error": "Error interno: %s" % e})
+                    print("Error interno en %s: %s" % (u.path, e.__class__.__name__))
+                    return self._enviar(500, {"error": "Error interno (%s). Mira el registro." % e.__class__.__name__})
 
             def do_GET(self):
                 if not self._host_ok():
                     return self._enviar(403, {"error": "Host no permitido."})
                 if self.path == "/ping":  # para saber si la app ya está abierta (sin datos)
-                    return self._enviar(200, {"app": "monitor-pases", "version": VERSION})
+                    return self._enviar(200, {"app": "monitor-pases", "version": VERSION, "id": app.huella})
                 if self.path.startswith("/api/"):
                     return self._api("GET")
                 return self._estatico()
@@ -438,9 +459,12 @@ class App:
                 if u.path == "/api/adios":  # sendBeacon al cerrar la pestaña: no puede llevar cabeceras, la clave va en la URL
                     q = urllib.parse.parse_qs(u.query)
                     origen = self.headers.get("Origin")
-                    if (q.get("clave") or [""])[0] != app.clave or (origen and urllib.parse.urlparse(origen).netloc not in hosts):
+                    if not self._clave_ok((q.get("clave") or [""])[0]) or (origen and urllib.parse.urlparse(origen).netloc not in hosts):
                         return self._enviar(403, {"error": "No permitido."})
-                    n = min(int(self.headers.get("Content-Length") or 0), 1024)
+                    try:
+                        n = max(0, min(int(self.headers.get("Content-Length") or 0), 1024))
+                    except ValueError:
+                        n = 0
                     try:
                         pid = json.loads(self.rfile.read(n).decode("utf-8") or "{}").get("id") or ""
                     except ValueError:
@@ -452,6 +476,17 @@ class App:
                 return self._api("POST")
 
         return H
+
+    def guardar_sesion(self):
+        """La clave, en la carpeta de datos de la persona (que solo ella puede leer): así otra ventana de
+        VS Code, o el navegador, usan el motor que ya está abierto sin que la clave viaje por HTTP."""
+        from .config import escribir_json
+        ruta = self.cfg.dir / "sesion.json"
+        escribir_json(ruta, {"puerto": self.puerto, "clave": self.clave, "pid": os.getpid()})
+        try:
+            os.chmod(ruta, 0o600)
+        except OSError:
+            pass
 
     def servir(self):
         srv = ThreadingHTTPServer(("127.0.0.1", self.puerto), self.manejador())

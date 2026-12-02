@@ -6,17 +6,37 @@ Windows. En Windows curl usa además el almacén de certificados del sistema.
 """
 
 import os
+import re
 import shutil
 import subprocess
 import tempfile
 
+_VERSION = {}
+
 
 def _exe():
+    # En Windows, el curl del sistema (System32) antes que cualquier otro del PATH.
+    sistema = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "curl.exe") if os.name == "nt" else ""
+    if sistema and os.path.isfile(sistema):
+        return sistema
     for nombre in ("curl.exe", "curl"):
         r = shutil.which(nombre)
         if r:
             return r
     return None
+
+
+def _version(exe):
+    """(mayor, menor) de curl, para saber qué opciones entiende."""
+    if exe not in _VERSION:
+        try:
+            r = subprocess.run([exe, "-V"], capture_output=True, text=True, timeout=10,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            m = re.match(r"curl (\d+)\.(\d+)", r.stdout or "")
+            _VERSION[exe] = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+        except Exception:
+            _VERSION[exe] = (0, 0)
+    return _VERSION[exe]
 
 
 def peticion_curl(metodo, url, cabeceras, datos, seguir, proxy, ca, timeout):
@@ -25,19 +45,27 @@ def peticion_curl(metodo, url, cabeceras, datos, seguir, proxy, ca, timeout):
     exe = _exe()
     if not exe:
         raise ErrorGHE("No se encuentra curl en este equipo.", pista="Vuelve al transporte «python» en Ajustes → Conexión.")
+    # Carpeta temporal privada (solo la persona): ahí van las cabeceras (con el token) y el cuerpo.
     tmp = tempfile.mkdtemp(prefix="mp-")
-    f_cab, f_cuerpo, f_datos = (os.path.join(tmp, n) for n in ("cab", "cuerpo", "datos"))
+    f_cab, f_cuerpo, f_datos, f_envio = (os.path.join(tmp, n) for n in ("cab", "cuerpo", "datos", "envio"))
     args = [exe, "-sS", "-X", metodo, "--max-time", str(timeout), "-D", f_cab, "-o", f_cuerpo]
+    if not (url.startswith("http://127.0.0.1") or url.startswith("http://localhost")):
+        args += ["--proto", "=https", "--proto-redir", "=https"]  # nunca en claro
     if seguir:
-        args.append("-L")  # curl no reenvía la cabecera Authorization a otro host
+        args.append("-L")  # curl (7.58+) no reenvía la cabecera Authorization a otro servidor
     if proxy:
         args += ["--proxy", proxy, "--proxy-anyauth", "--proxy-user", ":"]
     if ca:
         args += ["--cacert", ca]
     if os.name == "nt":
-        args.append("--ssl-no-revoke")  # la revocación suele fallar detrás de proxies corporativos
-    for k, v in cabeceras.items():
-        args += ["-H", "%s: %s" % (k, v)]
+        # Revocación: «best effort» (no falla si el proxy corporativo impide consultarla, pero sí si el
+        # certificado está revocado). Un curl antiguo (< 7.70) no lo entiende: entonces no la comprueba.
+        args.append("--ssl-revoke-best-effort" if _version(exe) >= (7, 70) else "--ssl-no-revoke")
+    # Las cabeceras (con el token) van en un fichero y no en la línea de comandos, que ven otros procesos.
+    with open(f_envio, "w", encoding="utf-8") as f:
+        for k, v in cabeceras.items():
+            f.write("%s: %s\n" % (k, str(v).replace("\r", "").replace("\n", "")))
+    args += ["-H", "@" + f_envio]
     if datos is not None:
         with open(f_datos, "wb") as f:
             f.write(datos)

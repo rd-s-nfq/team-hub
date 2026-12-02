@@ -209,17 +209,17 @@ Asistentes con **GitHub Copilot CLI**, con tu cuenta de Copilot de BBVA.
 
 ### Preparación
 La pestaña comprueba que todo está:
-- **Copilot CLI**: la app lo encuentra esté instalado como esté: `gh copilot` (con GitHub CLI), `copilot.exe`, npm, winget… Antes de usarlo comprueba que responde de verdad (`--version`), así que no confunde con otros programas que se llaman parecido. Si no lo encuentra, escribe `gh copilot` o la ruta de `where copilot` en *Ajustes → Copilot → Ruta de Copilot CLI*. Si no lo tienes, *Instalar Copilot CLI (npm)*.
+- **Copilot CLI**: la app lo encuentra esté instalado como esté: `gh copilot` (con GitHub CLI), `copilot.exe`, npm, winget… Antes de usarlo comprueba que responde de verdad (`--version`), así que no confunde con otros programas que se llaman parecido. Si no lo encuentra, escribe `gh copilot` o la ruta de `where copilot` en *Ajustes → Copilot → Ruta de Copilot CLI*. Si no lo tienes, instálalo con el procedimiento de software de la empresa: **la app no instala nada**.
 - **Git**: para las copias locales de las ramas.
 - **Iniciar sesión en Copilot**: abre una ventana con Copilot; escribe `/login` y sigue los pasos (cuenta de empresa, `bbva.ghe.com`).
 
-Si npm o Copilot no conectan, casi siempre es el proxy: define `HTTPS_PROXY` y `HTTP_PROXY` en tus variables de entorno o en *Ajustes → Copilot*.
+Si Copilot no conecta, casi siempre es el proxy: define `HTTPS_PROXY` y `HTTP_PROXY` en tus variables de entorno o en *Ajustes → Copilot* (ahí solo se admiten las de proxy y certificados).
 
 ### Consultar
 Elige una rama, un DP o «todo» y pregunta. Copilot lee el código en una copia local y **no puede cambiar nada**.
 
 ### Modificar una feature
-Elige una rama de feature y pide el cambio. Copilot lo hace en una copia local y no puede hacer commit ni push. Ves el diff en la app y:
+Elige una rama de feature y pide el cambio. Copilot lo hace en una copia local: solo puede escribir ficheros y leer con git, **nunca ejecutar otros comandos**, ni hacer commit ni push. Ves el diff en la app y:
 - si te convence, **Hacer commit y subir** (con tu Git);
 - si no, *Descartar*.
 
