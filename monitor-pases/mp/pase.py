@@ -1,19 +1,17 @@
 """El .json del pase: propuesta a partir de las ramas, limpieza (solo salen
-los campos permitidos), guardado local y subida al repositorio de NFQ.
+los campos permitidos) y guardado local. Para la web se descarga con
+mp/exportar.py (nada se sube a ningún sitio).
 
 Formato «monitor-pases/1». Los campos de cada componente son los mismos que
 usa la hoja de pases de la web (acción agregarComponentes): nom, tipo, subida,
 cod, resp, us, com; más repo, rama y commit para saber de dónde sale.
 """
 
-import base64
 import datetime as dt
-import json
 import re
 
 from .clasificar import componentes
 from .config import escribir_json, leer_json
-from .ghe import Cliente, ErrorGHE, api_de_host, web_de_host
 
 FORMATO = "monitor-pases/1"
 CAMPOS_COMP = ("nom", "tipo", "subida", "cod", "resp", "us", "com", "repo", "rama", "commit")
@@ -129,52 +127,5 @@ def listar(dir_datos):
         d = leer_json(f, {}) or {}
         out.append({"fichero": f.name, "ruta": str(f), "pase": d.get("pase"), "generado": d.get("generado"),
                     "proyectos": len(d.get("proyectos") or []),
-                    "componentes": sum(len(p.get("componentes") or []) for p in d.get("proyectos") or []),
-                    "subido": d.get("_subido")})
+                    "componentes": sum(len(p.get("componentes") or []) for p in d.get("proyectos") or [])})
     return out
-
-
-def cliente_nfq(cfg):
-    n = cfg["nfq"]
-    if not n.get("token") or not n.get("repo"):
-        raise ErrorGHE("Falta el repositorio o el token de GitHub NFQ.", pista="Rellénalos en Ajustes → GitHub NFQ.")
-    return Cliente(n.get("api") or api_de_host(n.get("host") or "github.com"), n["token"], n.get("proxy"), n.get("ca"),
-                   transporte=n.get("transporte"))
-
-
-def subir(cfg, dir_datos, fecha):
-    """Sube pases/pase-<fecha>.json al repositorio de NFQ (crea o actualiza)."""
-    ruta = dir_datos / "pases" / nombre_fichero(fecha)
-    limpio = leer_json(ruta)
-    if not limpio:
-        raise ValueError("Primero guarda el pase.")
-    # Se vuelve a limpiar por si el fichero se ha tocado a mano: solo salen los campos permitidos.
-    generado = limpio.get("generado")
-    limpio = limpiar(limpio)
-    if generado:
-        limpio["generado"] = generado
-    n = cfg["nfq"]
-    cli = cliente_nfq(cfg)
-    carpeta = str(n.get("carpeta") or "").strip("/")
-    destino = (carpeta + "/" if carpeta else "") + nombre_fichero(fecha)
-    rama = n.get("rama") or "main"
-    sha = None
-    try:
-        actual = cli.get("repos/%s/contents/%s" % (n["repo"], destino), {"ref": rama}, etag=False)[0]
-        sha = (actual or {}).get("sha")
-    except ErrorGHE as e:
-        if e.estado != 404:
-            raise
-    contenido = json.dumps(limpio, ensure_ascii=False, indent=1) + "\n"
-    n_comp = sum(len(p["componentes"]) for p in limpio["proyectos"])
-    cuerpo = {"message": "Pase %s: %d proyectos, %d componentes" % (fecha, len(limpio["proyectos"]), n_comp),
-              "content": base64.b64encode(contenido.encode("utf-8")).decode("ascii"), "branch": rama}
-    if sha:
-        cuerpo["sha"] = sha
-    r = cli.escribir("PUT", "repos/%s/contents/%s" % (n["repo"], destino), cuerpo)
-    info = {"fecha": dt.datetime.now().isoformat(timespec="seconds"), "commit": ((r or {}).get("commit") or {}).get("html_url"),
-            "fichero": ((r or {}).get("content") or {}).get("html_url") or "%s/%s/blob/%s/%s" % (
-                web_de_host(n.get("host") or "github.com"), n["repo"], rama, destino)}
-    guardado = dict(limpio, _subido=info)
-    escribir_json(ruta, guardado)
-    return info

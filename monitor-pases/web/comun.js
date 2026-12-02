@@ -35,6 +35,11 @@ export function hace(iso) {
 }
 export const corto = (repo) => String(repo || "").split("/").pop();
 export const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+
+/* Tras descargar algo para la web: dónde ha quedado y qué hacer con ello. Nada sale solo de la VDI. */
+export function avisoDescarga(aviso, r) {
+  aviso(`Descargado ${r.fichero}${r.componentes != null ? ` (${plural(r.componentes, "componente", "componentes")})` : ""}: impórtalo en la web, en Pases Calendados → «Importar DPs».`, "ok");
+}
 export const uniq = (xs) => [...new Set(xs)];
 export const clonar = (x) => JSON.parse(JSON.stringify(x));
 let COLORES = {};
@@ -62,6 +67,7 @@ export const RUTAS = {
   sol: "M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
   luna: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",
   subir: "M12 16V4M7 9l5-5 5 5M5 20h14",
+  descargar: "M12 4v12M7 11l5 5 5-5M5 20h14",
   guardar: "M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6",
   carpeta: "M3 6h6l2 2h10v11H3z",
   copiar: "M9 9h11v11H9zM5 15H4V4h11v1",

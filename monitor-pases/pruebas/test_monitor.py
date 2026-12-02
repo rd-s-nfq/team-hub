@@ -23,7 +23,6 @@ if os.environ.get("CI"):  # en la CI, si algo se cuelga, se ve dónde (todos los
 
 from mp import clasificar as C  # noqa: E402
 from mp import pase as P  # noqa: E402
-from mp.publicar import CALCULO as P_CALCULO  # noqa: E402
 
 
 class TestReglas(unittest.TestCase):
@@ -273,7 +272,6 @@ class TestConGitHubSimulado(unittest.TestCase):
         cfg = Config()
         c = demo.config_demo(puerto, url_jira)
         c["bbva"]["token"] = "demo"
-        c["nfq"] = {"api": "http://127.0.0.1:%d" % puerto, "repo": "rd-s-nfq/pases-datos", "token": "demo", "rama": "main", "carpeta": "pases"}
         cfg.actualizar(c)
         cls.cfg, cls.mon = cfg, Monitor(cfg)
         cls.mon.sincronizar()
@@ -340,19 +338,21 @@ class TestConGitHubSimulado(unittest.TestCase):
             os.environ["MONITOR_PASES_DIR"] = antes_env
             shutil.rmtree(dir_, ignore_errors=True)
 
-    def test_repo_nfq_guardado_con_la_organizacion_antigua(self):
-        """rdr-nfq pasó a rd-s-nfq: un config.json con el repo antiguo publica en el nuevo."""
+    def test_config_olvida_github_nfq(self):
+        """La app ya no se conecta a GitHub NFQ: un config.json con esa sección (y su token) la pierde al arrancar."""
         from mp.config import Config
-        dir_ = tempfile.mkdtemp(prefix="mp-org-")
+        dir_ = tempfile.mkdtemp(prefix="mp-nfq-")
         antes_env = os.environ["MONITOR_PASES_DIR"]
         os.environ["MONITOR_PASES_DIR"] = dir_
         try:
             with open(os.path.join(dir_, "config.json"), "w", encoding="utf-8") as f:
-                json.dump({"nfq": {"repo": "rdr-nfq/pases-datos"}}, f)
-            self.assertEqual(Config().get()["nfq"]["repo"], "rd-s-nfq/pases-datos")
-            with open(os.path.join(dir_, "config.json"), "w", encoding="utf-8") as f:
-                json.dump({"nfq": {"repo": "rdr-nfq/otro"}}, f)
-            self.assertEqual(Config().get()["nfq"]["repo"], "rd-s-nfq/otro")
+                json.dump({"nfq": {"repo": "rd-s-nfq/pases-datos", "token": "secreto"}, "bbva": {"diasActividad": 30}}, f)
+            c = Config()
+            self.assertNotIn("nfq", c.get())
+            with open(os.path.join(dir_, "config.json"), encoding="utf-8") as f:
+                guardado = json.load(f)
+            self.assertNotIn("nfq", guardado)
+            self.assertEqual(guardado["bbva"]["diasActividad"], 30)
         finally:
             os.environ["MONITOR_PASES_DIR"] = antes_env
             shutil.rmtree(dir_, ignore_errors=True)
@@ -721,25 +721,27 @@ class TestConGitHubSimulado(unittest.TestCase):
         antes = len(self.pedidas)
         self.mon.sincronizar()
         self.assertEqual(self.mon.sincro["estado"], "ok")
-        a_bbva = [p for m, p, h in self.pedidas[antes:] if "/contents/" not in p]  # sin la publicación en pases-datos
+        a_bbva = [p for m, p, h in self.pedidas[antes:] if "/contents/" not in p]
         self.assertEqual(self.mon.sincro["ahorradas"], len(a_bbva))  # todo 304
         # Las listas de varias páginas siguen enteras aunque GitHub conteste 304 (sin cabecera Link).
         self.assertEqual(len(self.mon.repos), sum(1 for r in self.datos.repos.values() if r["props"]["uuaa"] == "KYTL0000"))
 
-    def test_propuesta_guardar_y_subir(self):
+    def test_propuesta_guardar_y_descargar(self):
         prop = self.app.rutas("POST", "/api/propuesta", {}, {"features": ["CIBRDR-2311"]})["proyectos"][0]
         self.assertTrue(prop["componentes"])
         java = [c for c in prop["componentes"] if c["tipo"] == "Java"]
         self.assertTrue(java and all(c["cod"].startswith("DP-KYTL-") for c in java))
         g = self.app.rutas("POST", "/api/pase/guardar", {}, {"pase": {"pase": "2026-12-05", "proyectos": [prop]}})
         self.assertTrue(os.path.exists(g["ruta"]))
-        r1 = self.app.rutas("POST", "/api/pase/subir", {}, {"fecha": "2026-12-05"})
-        r2 = self.app.rutas("POST", "/api/pase/subir", {}, {"fecha": "2026-12-05"})  # actualiza (con sha)
-        self.assertIn("pases/pase-2026-12-05.json", r2["fichero"])
-        subido = json.loads(self.datos.contenidos[("rd-s-nfq/pases-datos", "pases/pase-2026-12-05.json")]["texto"])
-        self.assertEqual(subido["formato"], "monitor-pases/1")
-        self.assertNotIn("ficheros", json.dumps(subido))
-        self.assertTrue(r1["commit"])
+        r = self.app.rutas("POST", "/api/pase/descargar", {}, {"pase": {"pase": "2026-12-05", "proyectos": [prop]}})
+        with open(r["ruta"], encoding="utf-8") as f:
+            doc = json.load(f)
+        self.assertEqual((doc["formato"], doc["pase"]), ("rdr-coding/web-1", "2026-12-05"))
+        self.assertEqual(doc["grupos"][0]["feature"], "CIBRDR-2311")
+        self.assertEqual(set(doc["grupos"][0]["componentes"][0]), {"nom", "tipo", "subida", "cod", "resp"})
+        texto = json.dumps(doc)
+        for prohibido in ("ficheros", "rama", "commit", "src/main/java", "equipo-demo/"):
+            self.assertNotIn(prohibido, texto)
 
     def test_commits_y_diferencias(self):
         cs = self.app.rutas("GET", "/api/commits", {}, {})["commits"]
@@ -840,34 +842,56 @@ class TestConGitHubSimulado(unittest.TestCase):
         dd = self.app.rutas("GET", "/api/dp/diff", {"repo": full, "cod": d["cod"]}, {})
         self.assertTrue(all(bool(f.get("gsp")) == f["ruta"].endswith(".gsp") for f in dd["ficheros"]))
 
-    def test_publicacion_en_pases_datos(self):
-        self.app.publicar(forzar=True)
-        subidos = {r: json.loads(v["texto"]) for (repo, r), v in self.datos.contenidos.items() if r.startswith("dps/")}
-        self.assertTrue(subidos)
-        doc = next(iter(subidos.values()))
-        self.assertEqual(doc["formato"], "monitor-pases/dp-1")
-        self.assertEqual(set(doc["componentes"][0]) if doc["componentes"] else {"nom", "tipo", "subida"}, {"nom", "tipo", "subida"})
-        texto = json.dumps(list(subidos.values()))
-        self.assertNotIn("src/main/java", texto)  # ni rutas ni código
-        self.assertNotIn("patch", texto)
-        n = len(subidos)
-        self.assertEqual(self.app.publicar(forzar=True)["publicados"], 0)  # ya estaban
-        self.assertEqual(len([r for (_, r) in self.datos.contenidos if r.startswith("dps/")]), n)
-        # Un DP publicado con el cálculo de antes (sin el package descriptor) se corrige una vez.
+    def test_descargar_dps_para_la_web(self):
+        """Cada DP se descarga con SOLO lo que usa la web, y nada se sube a ningún GitHub de NFQ."""
         clave = next(k for k, v in self.mon.dps_info.items() if v["repo"].endswith("rdr-objetos-gs") and v.get("release") == "2.108.0")
         info = self.mon.dps_info[clave]
-        ruta = "dps/rdr-objetos-gs/%s.json" % info["cod"]
-        ck = next(k for k in self.datos.contenidos if k[1] == ruta)
-        viejo = json.loads(self.datos.contenidos[ck]["texto"])
-        viejo.pop("calculo")
-        viejo["componentes"].append({"nom": "V_RDR_PRUEBAS_LOCAL", "tipo": "Objeto GS", "subida": "Paquete Custom"})
-        self.datos.contenidos[ck].update(texto=json.dumps(viejo), sha="viejo")
-        info["publicado"] = {"fecha": "2026-01-01T00:00:00Z", "url": "x"}
-        self.assertEqual(self.app.publicar(forzar=True)["publicados"], 1)
-        nuevo = json.loads(self.datos.contenidos[ck]["texto"])
-        self.assertEqual(nuevo["calculo"], P_CALCULO)
-        self.assertNotIn("V_RDR_PRUEBAS_LOCAL", json.dumps(nuevo))
-        self.assertEqual(self.app.publicar(forzar=True)["publicados"], 0)
+        r = self.app.rutas("POST", "/api/dp/descargar", {}, {"dps": [{"repo": info["repo"], "cod": info["cod"]}]})
+        self.assertTrue(r["fichero"].startswith(info["cod"]))
+        with open(r["ruta"], encoding="utf-8") as f:
+            doc = json.load(f)
+        self.assertEqual(doc["formato"], "rdr-coding/web-1")
+        g = doc["grupos"][0]
+        self.assertEqual(set(g), {"tipo", "titulo", "cod", "repo", "release", "feature", "nombre", "componentes"})
+        self.assertEqual((g["tipo"], g["cod"], g["repo"], g["release"]), ("dp", info["cod"], "rdr-objetos-gs", "2.108.0"))
+        self.assertTrue(g["componentes"])
+        self.assertTrue(all(set(c) == {"nom", "tipo", "subida", "cod", "resp"} and c["cod"] == info["cod"] for c in g["componentes"]))
+        texto = json.dumps(doc)
+        self.assertNotIn("V_RDR_PRUEBAS_LOCAL", texto)  # no está en el package descriptor: no se instala
+        for prohibido in ("objetos/", "src/main/java", "patch", "equipo-demo/", info["sha"][:7]):
+            self.assertNotIn(prohibido, texto)
+        # Varios a la vez.
+        otros = [{"repo": v["repo"], "cod": v["cod"]} for v in list(self.mon.dps_info.values())[:3]]
+        r2 = self.app.rutas("POST", "/api/dp/descargar", {}, {"dps": otros})
+        with open(r2["ruta"], encoding="utf-8") as f:
+            self.assertEqual(len(json.load(f)["grupos"]), len(otros))
+        with self.assertRaises(KeyError):
+            self.app.rutas("POST", "/api/dp/descargar", {}, {"dps": [{"repo": "x/y", "cod": "DP-KYTL-NO"}]})
+        self.assertFalse([p for m, p, h in self.pedidas if "pases-datos" in p or "rd-s-nfq" in p])
+
+    def test_componentes_del_proyecto_por_sus_historias(self):
+        """Los commits de las historias del proyecto dan sus componentes; de cada uno, su ÚLTIMO DP (o ninguno)."""
+        from mp.sincro import ficheros_reales
+        res = self.app.rutas("POST", "/api/proyecto/componentes", {}, {"feature": "CIBRDR-2311", "historias": []})
+        self.assertTrue(res["commits"] and res["componentes"])
+        for c in res["componentes"]:
+            cands = [d for d in self.mon.dps_info.values() if d["repo"] == c["repo"] and d.get("conclusion") in ("success", None)
+                     and set(c["ficheros"]) & {f["ruta"] for f in ficheros_reales(d)}]
+            ultimo = max(cands, key=lambda d: d.get("fecha") or "")["cod"] if cands else ""
+            self.assertEqual(c["cod"], ultimo, c["nom"])
+            self.assertEqual(c["dps"][:1], [ultimo] if ultimo else [])
+        self.assertEqual(res["sinDp"], sum(1 for c in res["componentes"] if not c["cod"]))
+        # Sin DP primero.
+        self.assertEqual([bool(c["cod"]) for c in res["componentes"]], sorted(bool(c["cod"]) for c in res["componentes"]))
+        r = self.app.rutas("POST", "/api/proyecto/descargar", {}, {"feature": "CIBRDR-2311", "historias": [], "nombre": "Precios", "produccion": True})
+        with open(r["ruta"], encoding="utf-8") as f:
+            doc = json.load(f)
+        g = doc["grupos"][0]
+        self.assertEqual((g["tipo"], g["feature"], g["nombre"]), ("proyecto", "CIBRDR-2311", "Precios"))
+        self.assertEqual(len(g["componentes"]), len(res["componentes"]))
+        self.assertNotIn("ficheros", json.dumps(doc))
+        with self.assertRaises(ValueError):
+            self.app.rutas("POST", "/api/proyecto/componentes", {}, {"feature": "no vale"})
 
     def test_navegar_como_github(self):
         repo = "equipo-demo/rdr-javas"

@@ -8,7 +8,7 @@ App para **la VDI de BBVA**. Te deja ver los repositorios de GitHub BBVA (`bbva.
 - **Pull requests** con su conversación.
 - **Diferencias** entre lo que quieras.
 
-Además sigue los **DPs de cada release** (qué componentes lleva cada uno y qué modificaciones), los publica en [`rd-s-nfq/pases-datos`](https://github.com/rd-s-nfq/pases-datos) y prepara el **.json del pase**. Tiene dos asistentes con **Copilot CLI**: uno de consulta y otro que modifica features.
+Además sigue los **DPs de cada release** (qué componentes lleva cada uno y qué modificaciones), saca los **componentes modificados de cada proyecto** a partir de los commits de sus historias (con su último DP) y prepara el **.json del pase**. **No se conecta a ningún GitHub de NFQ:** lo que necesita la web (DPs y componentes) se **descarga** y se importa en *Pases Calendados → Importar DPs*. Tiene dos asistentes con **Copilot CLI**: uno de consulta y otro que modifica features.
 
 **Es un plugin de VS Code (`MonitorPases.vsix`)**: la app se ve en un panel de VS Code y el motor (Python, solo librería estándar) va dentro del plugin y usa el **Python de la VDI**. No lleva ningún ejecutable. El código vive aquí, en `monitor-pases/` (el plugin, en `monitor-pases/vscode/`). Cada vez que cambia en `main`, GitHub Actions lo empaqueta, lo prueba en Windows y lo publica. También se sigue publicando `MonitorPases.exe` para quien pueda ejecutarlo.
 
@@ -17,7 +17,7 @@ Además sigue los **DPs de cada release** (qué componentes lleva cada uno y qu�
 1. Descarga el `.vsix` de la [release «monitor-pases»](https://github.com/rd-s-nfq/team-hub/releases/tag/monitor-pases): **`RDR-Coding-<versión>.vsix`** (la versión en el nombre) o **[MonitorPases.vsix](https://github.com/rd-s-nfq/team-hub/releases/download/monitor-pases/MonitorPases.vsix)**, el mismo fichero con un enlace que no cambia entre versiones.
 2. En VS Code: **Extensiones** (`Ctrl+Shift+X`) → **⋯** (arriba a la derecha) → **Instalar desde VSIX…** → elige el fichero. O en una terminal: `code --install-extension RDR-Coding-<versión>.vsix`.
 3. Pulsa **RDR Coding** en la barra de estado (abajo a la izquierda) o su icono en la barra lateral. Se abre la app en un panel.
-4. La primera vez, **Conectar todo** (GitHub BBVA, Jira y GitHub NFQ). **Jira se abre en Chrome** (Edge si no hay Chrome) desde el plugin: entras con tu usuario de BBVA y la ventana se cierra sola.
+4. La primera vez, **Conectar todo** (GitHub BBVA y Jira). **Jira se abre en Chrome** (Edge si no hay Chrome) desde el plugin: entras con tu usuario de BBVA y la ventana se cierra sola.
 
 Para actualizar, instala el `.vsix` nuevo encima (VS Code pide recargar la ventana).
 
@@ -36,7 +36,7 @@ Para actualizar, instala el `.vsix` nuevo encima (VS Code pide recargar la venta
 
 ## Inicio de sesión
 
-Para entrar hacen falta las cuentas de **BBVA**: **GitHub BBVA** y **Jira** (obligatorias). **GitHub NFQ** es opcional (publicar los DPs y los pases, y compartir los proyectos de NFQ). Al abrir, la app comprueba sola las sesiones guardadas; si falta alguna, **Conectar todo** abre una tras otra las ventanas de inicio de sesión que falten. Si dentro se pierde Jira, la cabecera ofrece *Conectar Jira*.
+Para entrar hacen falta las cuentas de **BBVA**: **GitHub BBVA** y **Jira** (obligatorias). Al abrir, la app comprueba sola las sesiones guardadas; si falta alguna, **Conectar todo** abre una tras otra las ventanas de inicio de sesión que falten. Si dentro se pierde Jira, la cabecera ofrece *Conectar Jira*.
 
 La app no tiene inicio de sesión propio. Se la pide a **Git**, que en Windows la gestiona Git Credential Manager: es la misma sesión con la que haces `git pull`.
 - **Si ya tienes sesión guardada**, entra directamente.
@@ -62,11 +62,11 @@ La app pide a GitHub las propiedades personalizadas de esos repos (UUAA y las de
 | **Ramas** | Las **releases** (cada una es una subida) y las ramas de cada proyecto. De cada rama: último commit, cuánto le falta para producción, PR, Action y DP. Al pulsar una rama: sus DPs, componentes, commits, ejecuciones, diferencias, código y Copilot. |
 | **Actividad** | Línea de tiempo de commits, Actions y DPs. |
 | **Commits** | Todos los commits de todos los repositorios, por días. Cada uno con sus diferencias (unificadas o lado a lado) y el fichero entero antes o después. |
-| **DPs** | Los DPs agrupados por release. De cada uno: sus **componentes** (tipo y subida), sus features y sus **modificaciones**, es decir, lo que trae frente a producción, fichero a fichero. Y si ya está en `pases-datos`. |
+| **DPs** | Los DPs agrupados por release. De cada uno: sus **componentes** (tipo y subida), sus features y sus **modificaciones**, es decir, lo que trae frente a producción, fichero a fichero. Cada uno se **descarga** para la web (botón ⤓). |
 | **Repos** | Como la web de GitHub. **Código:** árbol de ficheros, buscador de ficheros (tecla `t`) y README en cualquier rama, etiqueta o commit. **Commits:** historial de la rama o de un fichero. **Pull requests:** conversación, revisiones, comentarios en el código, commits y ficheros. **Comparar:** dos referencias. |
 | **Copilot** | Asistente de consulta y de modificación (ver abajo). |
-| **Pase** | Propone los componentes de las ramas pendientes de producción con su DP; **Añadir DP** mete los componentes de un DP concreto. Revisas el .json y lo guardas o lo compartes con la web, que lo trae en *Pases Calendados → Traer de RDR Coding* (backend `apps-script/pases/RdrCoding_Pases.gs`, propiedad `PASES_DATOS_TOKEN`). |
-| **Ajustes** | Sesiones, conexión, patrones de ramas, releases y DPs, nombres de proyectos, reglas de componentes, `pases-datos` y Copilot. |
+| **Pase** | Propone los componentes de las ramas pendientes de producción con su DP; **Añadir DP** mete los componentes de un DP concreto. Revisas el .json y lo guardas o lo **descargas** para la web, que lo importa en *Pases Calendados → Importar DPs*. |
+| **Ajustes** | Sesiones, conexión, patrones de ramas, releases y DPs, nombres de proyectos, reglas de componentes y Copilot. |
 
 ### Manual y ayuda (tecla `F1`)
 
@@ -98,9 +98,9 @@ Las ramas de integración (`patronIntegracion`: `develop`, `qa`, `uat`…) y las
 
 Las ramas `release/x.y.z` (configurable) son subidas. La Action de la release genera el DP. Lo que trae cada DP frente a producción se comprueba de cuatro formas (`Monitor._comparar_dp`):
 1. **GitHub:** `compare/<producción>...<commit del DP>` (desde el ancestro común).
-2. **Contenido:** con el árbol de producción (`git/trees/<sha>?recursive=1`, una llamada por commit de producción), un fichero del DP cuyo blob es idéntico al de producción no cuenta (entró por otro lado: *squash*, *cherry-pick*, una release anterior). No sale en componentes, ni en el pase, ni en `pases-datos`.
+2. **Contenido:** con el árbol de producción (`git/trees/<sha>?recursive=1`, una llamada por commit de producción), un fichero del DP cuyo blob es idéntico al de producción no cuenta (entró por otro lado: *squash*, *cherry-pick*, una release anterior). No sale en componentes, ni en el pase, ni en lo que se descarga para la web.
 3. **Al revés:** `compare/<DP>...<producción>`: lo que producción tiene y el DP no lleva; si toca ficheros del DP, el DP sale como **«pisaría cambios de producción»**.
-4. **Package descriptor** (`mp/descriptor.py`): si la raíz del commit del DP tiene un XML con «descriptor» en el nombre (o que empiece por «package»), solo es componente lo que él nombra; si tiene una sección `<Tasks>` (o *Components*…), solo cuentan el nombre, el fichero y el texto de lo que hay dentro (por ruta, final de ruta, nombre con o sin extensión o carpeta). Lo demás se marca `fueraDescriptor` y no sale en componentes, ni en el pase, ni en `pases-datos`. Si no nombra ningún fichero del DP no se aparta nada. El `build.properties` de la raíz (solo objetosgs) da el número del paquete de GoldenSource, que no es el del DP (`Monitor.paquete`): se compara con el de producción y se avisa si no cambia; tampoco es un componente. Sus entradas se guardan en la carpeta de datos (`descriptores/`, por blob) y el diagnóstico (`/api/dp/descriptor`) solo lleva nombres de etiquetas y cifras. Los DPs publicados con el cálculo anterior se corrigen una vez en `pases-datos` (`calculo: 2`).
+4. **Package descriptor** (`mp/descriptor.py`): si la raíz del commit del DP tiene un XML con «descriptor» en el nombre (o que empiece por «package»), solo es componente lo que él nombra; si tiene una sección `<Tasks>` (o *Components*…), solo cuentan el nombre, el fichero y el texto de lo que hay dentro (por ruta, final de ruta, nombre con o sin extensión o carpeta). Lo demás se marca `fueraDescriptor` y no sale en componentes, ni en el pase, ni en lo que se descarga para la web. Si no nombra ningún fichero del DP no se aparta nada. El `build.properties` de la raíz (solo objetosgs) da el número del paquete de GoldenSource, que no es el del DP (`Monitor.paquete`): se compara con el de producción y se avisa si no cambia; tampoco es un componente. Sus entradas se guardan en la carpeta de datos (`descriptores/`, por blob) y el diagnóstico (`/api/dp/descriptor`) solo lleva nombres de etiquetas y cifras.
 
 **Comparador de .gsp** (`mp/gsp.py`, `/api/gsp` y `/api/dp/gsp`): compara dos versiones apartando, por pasos, espacios y saltos de línea, ids, fechas y versiones generados y el orden de las líneas; lo que queda son los cambios reales. Extensiones y ruido propio en Ajustes (`gsp`).
 
@@ -108,20 +108,22 @@ Las ramas `release/x.y.z` (configurable) son subidas. La Action de la release ge
 
 **El DP en sí** se busca en el resumen, las anotaciones y, si no, el log de la Action. También se puede poner a mano en la rama.
 
-**En `rd-s-nfq/pases-datos`** se publica `dps/<repositorio>/<DP>.json` con release, features y componentes (nombre, tipo y subida). **Sin código ni rutas.** Se hace automáticamente en cada sincronización si tienes la sesión de NFQ, o con *Publicar* en la pestaña DPs. Un DP ya publicado por otra persona del equipo no se vuelve a subir.
+**Para la web** (`mp/exportar.py`): nada sale solo de la VDI. Cada DP (pestaña DPs y su ficha), los componentes de un proyecto (su ficha) y el pase (pestaña Pase) tienen **Descargar**: se guarda un `.json` (formato `rdr-coding/web-1`) en la carpeta **Descargas** y se abre la carpeta. Lleva **solo lo que usa la web**: código del DP, nombre corto del repo, release, feature y, de cada componente, nombre, tipo, subida, DP (y responsable en el pase). Sin código, rutas, commits, ramas ni personas. En la web se importa en *Pases Calendados → Importar DPs* (uno o varios ficheros).
+
+**Componentes de un proyecto** (su ficha, *Componentes modificados*): los commits de las ramas del proyecto y los que citan el proyecto o alguna de sus historias (sin los merges), sus ficheros agrupados en componentes con las reglas de Ajustes y, de cada uno, su **último DP** (el más reciente que instala alguno de sus ficheros); sin ninguno, «sin DP».
 
 ### Jira
 
 La app une GitHub con vuestro Jira (`jira.globaldevtools.bbva.com`):
 
 - **Historias de cada commit:** las claves de Jira del mensaje (`RDR-1234 …`), con su título y estado, en Commits y en el detalle de cada rama. Las de los DPs (`DP-KYTL-…`) no cuentan.
-- **Proyectos**: un proyecto es una **Feature o Task de `CIBRDR`**, con el nombre de Jira. Los que están en *Deployed* o *Discarded* van al **histórico** (selector *En desarrollo | Histórico*). En *En desarrollo (elegir)* se marcan los de NFQ; la selección se guarda y, con la sesión de NFQ, se comparte en `pases-datos/equipo/proyectos-nfq.json` (solo claves). La pestaña enseña los de NFQ con su estado, **SDATOOL** (enlace *SDA project - Feature*, *labels*, otros enlaces, campos o descripción), enlace a Jira, historias hechas y qué tienen en GitHub.
+- **Proyectos**: un proyecto es una **Feature o Task de `CIBRDR`**, con el nombre de Jira. Los que están en *Deployed* o *Discarded* van al **histórico** (selector *En desarrollo | Histórico*). En *En desarrollo (elegir)* se marcan los de NFQ; la selección se guarda solo en la VDI. La pestaña enseña los de NFQ con su estado, **SDATOOL** (enlace *SDA project - Feature*, *labels*, otros enlaces, campos o descripción), enlace a Jira, historias hechas y qué tienen en GitHub.
 - **Releases** del proyecto CIBRDR (todas, con buscador): sus historias (campo *tech-version*; en el Jira de BBVA es *Fix Version/s*, que la app encuentra sola por sus valores y consulta como `fixVersion`) frente a las de los commits de las ramas `release/x.y.z`, marcando las que están en Jira sin commits y las que están en la rama sin la release en Jira. Como la rama se crea antes que la release en Jira, mientras tanto se ve con las historias de sus commits. También en la pestaña DPs, botón *Historias* de cada release.
 - El SDATOOL se busca solo en la feature: enlaces entre issues, campos, enlaces remotos y descripción.
 
 **Conectar:** *Iniciar sesión en Jira* (en la entrada, en *Proyectos* o en *Ajustes → Jira*) abre Jira en Chrome (Edge si no hay Chrome) con un perfil propio de la app; entras con el SSO de BBVA y la app recoge la sesión por el protocolo de DevTools (solo en `127.0.0.1`) y cierra la ventana (`mp/navegador.py`). El perfil recuerda el SSO, así que al pulsar el botón la ventana suele entrar sola y cerrarse. Al arrancar no se comprueba nada por detrás (se perdía mucho tiempo): el botón está disponible de primeras; si la sesión caduca, se avisa y se vuelve a pulsar. Tres botones: *Iniciar sesión en Jira* (en el último navegador con el que se entró), *Copiar enlace* (para pegarlo en esa ventana si se queda en blanco) y *Navegador nuevo* (cierra la ventana de la app y abre otra). No hay otras formas de entrar en la página (la API `jira/conectar` sigue para la demo y las pruebas).
 
-**Si algo no cuadra** (un campo con otro nombre, releases con otro formato…): *Ajustes → Jira → Generar diagnóstico*. Prueba cómo está montado vuestro Jira y prepara un informe **sin contenido** (nombres de campos, cifras y formas como `9.999.9`; ni títulos, ni descripciones, ni personas). Lo revisas en pantalla y, si quieres, se envía a `pases-datos/diagnostico/` para ajustar la app. Los campos también se pueden indicar a mano en Ajustes.
+**Si algo no cuadra** (un campo con otro nombre, releases con otro formato…): *Ajustes → Jira → Generar diagnóstico*. Prueba cómo está montado vuestro Jira y prepara un informe **sin contenido** (nombres de campos, cifras y formas como `9.999.9`; ni títulos, ni descripciones, ni personas). Lo revisas en pantalla y, si quieres, se descarga para mandarlo tú. Los campos también se pueden indicar a mano en Ajustes.
 
 ### Asistentes con Copilot CLI
 
@@ -167,11 +169,11 @@ GitHub da a cada persona un número de llamadas por hora (normalmente 5.000).
 - **Nada se descarga de internet:** la interfaz va dentro.
 - **Los tokens no se guardan:** los gestiona Git. Si pones uno a mano, queda en `%USERPROFILE%\.monitor-pases\config.json`.
 - **Copilot CLI se ejecuta con Node directamente,** sin pasar por `cmd`, para que el texto de una pregunta no pueda colarse como comando.
-- **De BBVA solo sale lo que se publica en `pases-datos`:** DPs, releases, features y nombres de componentes. Y, si los envías tú tras revisarlos, los diagnósticos de Jira y del package descriptor (sin contenido).
+- **La app no envía nada fuera de la VDI** ni se conecta a ningún GitHub de NFQ. Solo sale lo que **descarga** la persona: DPs y componentes (DP, release, feature, nombre, tipo y subida) y, si los descarga tras revisarlos, los diagnósticos de Jira y del package descriptor (sin contenido).
 
 ## Configuración del equipo
 
-Lo común (organización, patrones, nombres de proyectos, reglas y `pases-datos`) va dentro del ejecutable desde [`config-equipo.json`](config-equipo.json). Para cambiarlo para todos, en *Ajustes → Ajustes del equipo* pulsa *Copiar mis ajustes para el equipo* y guarda lo copiado en ese fichero.
+Lo común (organización, patrones, nombres de proyectos y reglas) va dentro del ejecutable desde [`config-equipo.json`](config-equipo.json). Para cambiarlo para todos, en *Ajustes → Ajustes del equipo* pulsa *Copiar mis ajustes para el equipo* y guarda lo copiado en ese fichero.
 
 ## Desarrollo (en este repositorio)
 
@@ -191,7 +193,7 @@ node prueba-motor.js && node prueba-extension.js   # el motor como lo arranca el
   - `descriptor.py`: package descriptor (qué instala cada DP).
   - `gsp.py`: comparador de .gsp sin ruido.
 - **Logo** (chip con RDR): `build/logo.js` genera desde un único dibujo `web/logo.svg` (icono completo), `web/favicon.svg` y `vscode/media/chip.png` (solo el chip, para tamaños pequeños), `vscode/media/icono.svg` (barra de VS Code), `vscode/media/icono.png` (plugin) y `build/icono.ico` (`.exe`). Las letras son trazos, no texto: `NODE_PATH=$(npm root -g) node build/logo.js` (necesita Playwright).
-  - `publicar.py`: `pases-datos`.
+  - `exportar.py`: lo que se descarga para la web (DPs, componentes de un proyecto y el pase).
   - `navegar.py`: repositorios como en GitHub.
   - `diffs.py`: commits y diferencias.
   - `asistente.py`: Copilot CLI.

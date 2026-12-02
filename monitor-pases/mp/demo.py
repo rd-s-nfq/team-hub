@@ -290,7 +290,7 @@ class Datos:
         self.repos = {}
         self.runs = {}  # id -> run
         self.jobs = {}  # id -> job (incluye salida y log)
-        self.contenidos = {}  # (repo, ruta) -> {sha, texto}   (repositorio de NFQ: lo subido)
+        self.contenidos = {}  # (repo, ruta) -> {sha, texto}   (lo escrito con la API de contenidos)
         self.versiones = {}  # (repo, sha) -> {ruta: [líneas]}  (ficheros en cada commit)
         self.hotfix_prod = {}  # (repo, sha de la rama) -> ficheros que producción ha cambiado y la rama no lleva
         self.sin_propiedades = False  # True: como un GitHub sin la API de propiedades (se usa la búsqueda)
@@ -675,8 +675,6 @@ class _H(BaseHTTPRequestHandler):
         if metodo == "PUT" or resto.startswith("/contents/"):
             return self._contenidos(metodo, full, resto, q)
         r = d.repos.get(full)
-        if not r and resto == "" and full.startswith("rd-s-nfq/"):  # repo de NFQ para la subida
-            return self._json(200, {"full_name": full, "private": True, "permissions": {"push": True}})
         if not r:
             return self._json(404, {"message": "Not Found"})
         if resto == "":
@@ -874,7 +872,6 @@ def config_demo(puerto_ghe, url_jira=""):
         "jira": {"url": url_jira, "token": "", "proyectoReleases": "CIBRDR"},
         "bbva": {"host": "demo.invalid", "api": "http://127.0.0.1:%d" % puerto_ghe, "token": "",
                  "organizaciones": [ORG], "filtroRepos": "props.uuaa:KYTL0000", "refrescoMin": 60, "proxy": "", "ca": ""},
-        "nfq": {"host": "github.com", "repo": "rd-s-nfq/pases-datos", "token": "", "publicarDPs": False},
         "proyectos": {k: v for k, (_, v) in {**PROYECTOS, **PROYECTOS_EXTRA}.items() if v},
         "reglas": REGLAS_DEMO,
     }

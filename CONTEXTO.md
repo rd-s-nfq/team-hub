@@ -28,10 +28,10 @@ Trabajas con **Pablo** (NFQ), que gestiona el equipo **RDR-NFQ** en BBVA CIB (Re
 
 **Seguridad (palabras suyas, innegociable):**
 - «Muy importante que no salga información hacia fuera de la VPN de BBVA».
-- `pases-datos` guarda «Solo lo que usa la web, listado de componentes, DPs y cada DPs qué componentes tiene».
+- **RDR Coding no se conecta a ningún GitHub de NFQ** («NO QUIERO QUE se conecte desde BBVA a un github de NFQ»). Lo que usa la web se **descarga** en la VDI y se importa en la web; «SOLO INFO QUE SE USE EN LA WEB se debe descargar»: DP, repo corto, release, feature y nombre, tipo, subida y DP de cada componente.
 - Nunca código, diffs ni datos reales de BBVA en los repositorios (salvo `monitor-pases/config-equipo.json`); la demo usa datos inventados.
 - Los diagnósticos que salen de la VDI no llevan contenido: solo nombres de etiquetas y cifras.
-- Si ves datos reales (por ejemplo en `pases-datos`), no los copies en el chat ni en commits.
+- Si ves datos reales (por ejemplo en un fichero descargado de RDR Coding o en el antiguo `rd-s-nfq/pases-datos`, que ya no se usa), no los copies en el chat ni en commits.
 
 ---
 
@@ -86,7 +86,7 @@ Lo que queda del cambio:
   - `sinCorreos`: no recibe ningún correo del hub (ver §6). El resto de la web le funciona igual.
 - **Enlaces:** `public/links/links.json` es la fuente única. `hubBackend` es la URL `/exec` del proyecto de Apps Script; las claves `*Backend` llevan `app`. También están las carpetas de evidencias por equipo, `pasesSheet`, etc.
 - **Soporte:** «¿Ves algo incorrecto? rd.surveillance-support@nfq.es» va en el pie de todas las páginas y en la pantalla de acceso (`lib/soporte.js`; el asunto lleva la página). Las formaciones en HTML de `public/formacion/*.html` **no** lo llevan todavía.
-- **Pases Calendados** (`components/pases/`): hoja de preparación (`HojaPase.jsx`) con paquetes (DPs), orden de ejecución, checks y fases. El backend es `apps-script/pases/`. Tiene el botón **«Traer de RDR Coding»** (ver §8).
+- **Pases Calendados** (`components/pases/`): hoja de preparación (`HojaPase.jsx`) con paquetes (DPs), orden de ejecución, checks y fases. El backend es `apps-script/pases/`. Tiene el botón **«Importar DPs»** (ver §8).
 - **Time Report** (`components/timereport/`):
   - los tres equipos tienen datos y carpetas de evidencias separados;
   - las evidencias van en `<raíz>/<Año>/<MM. Mes>/<n>_Quincena_<Mes><Año>` y se renombran a «TR 16 - 30 Noviembre 2026. Nombre.pdf»;
@@ -134,7 +134,7 @@ Lo que queda del cambio:
 - **Un solo proyecto** (CLAUDE.md §8). Antes de subir, ejecuta `node apps-script/comprobar.mjs`: sintaxis, globales repetidos, reparto y disparadores. Ningún nombre global puede repetirse entre carpetas.
 - **Después de cada cambio, Pablo tiene que** pegar los ficheros tocados en el proyecto único y hacer **Nueva versión** de la implementación existente. La URL `/exec` no cambia. **Díselo siempre, con la lista de ficheros.**
 - **Propiedades del script:** ver la tabla en `apps-script/README.md`. Las más recientes son:
-  - `PASES_DATOS_TOKEN`: token fine-grained de GitHub, solo `pases-datos`, Contents Read-only. Lo usa «Traer de RDR Coding». **Pendiente de crear.**
+  - `PASES_DATOS_TOKEN`: **ya no se usa** (desde el 2 dic los DPs se importan desde fichero); si existe, se puede borrar.
   - `GITHUB_TOKEN` y `CLAVE_EQUIPO`: Gestión de equipo.
 - **Correo:**
   - `_comun/Correo.gs` envía todo con `_correoEnviar`, que filtra a quien tiene `sinCorreos: true` en `equipo.json` (`_hubConCorreo`, caché de 10 minutos; si no puede leer el JSON, no filtra).
@@ -160,7 +160,7 @@ Lo que queda del cambio:
 
 ## 7. RDR Coding (`monitor-pases/`)
 
-Versión: **2.7.2** (la de la migración a `rd-s-nfq`; publicada en la release el 2 de diciembre). La release fija `monitor-pases` tiene tres ficheros:
+Versión: **2.8.0** (2 dic: sin GitHub NFQ, descargas para la web y componentes de los proyectos). La release fija `monitor-pases` tiene tres ficheros:
 - `RDR-Coding-<versión>.vsix`, con la versión en el nombre;
 - `MonitorPases.vsix`, el mismo, para el enlace fijo;
 - `MonitorPases.exe`.
@@ -171,7 +171,7 @@ Los identificadores internos (`monitorPases.*`, `monitor-pases/`, `MonitorPases.
 - Una app que corre **dentro de la VDI de BBVA** como plugin de VS Code.
 - El motor es Python, solo librería estándar, 3.8 o superior; usa el Python de la VDI. La interfaz va en un panel con Preact y htm, y **nada se descarga de internet**.
 - Lee GitHub BBVA (`bbva.ghe.com`, organización `free`, repositorios con `props.uuaa:KYTL0000`, más de 150) y Jira de BBVA. Sigue ramas, commits, PRs, Actions y **DPs por release**, y genera el `.json` del pase.
-- Publica en `pases-datos` (GitHub NFQ) solo DPs, componentes, releases y features.
+- **No se conecta a ningún GitHub de NFQ.** Descarga para la web (Descargas de la VDI, formato `rdr-coding/web-1`, `mp/exportar.py`): cada DP, los componentes de un proyecto y el pase.
 - Tiene asistentes con Copilot (`gh copilot`) y un manual interactivo (F1).
 
 ### 7.2 Decisiones tomadas (no volver a discutirlas)
@@ -189,7 +189,9 @@ Los identificadores internos (`monitorPases.*`, `monitor-pases/`, `MonitorPases.
   - Chrome primero y Edge si no;
   - la sesión se recoge del perfil del navegador de la app por DevTools.
 - **Proxy (2.7.1):** si Python no llega a GitHub BBVA o a Jira, `mp/red.py` prueba el proxy de Git, las variables de entorno, el del registro de Windows y los proxies que nombra el PAC, y guarda el que contesta. En Jira, `directo` significa sin proxy. Si hay sesión en el navegador pero no hay red desde la app, lo dice en vez de esperar.
-- **GitHub NFQ es secundario:** ya no está en la entrada ni en la cabecera; está en Ajustes como «Compartir con la web». En los DPs solo sale un ✓ discreto. Pablo pidió explícitamente que no tuviera tanto peso.
+- **Sin GitHub NFQ (2.8.0):** quitado entero (sesión, Ajustes, publicación de DPs y pases, `proyectos-nfq.json`, diagnósticos a `pases-datos`). Un `config.json` con la sección `nfq` la pierde al arrancar. Los diagnósticos (Jira y descriptor) se **descargan**. Los proyectos «de NFQ» se marcan igual, pero se guardan solo en la VDI.
+- **Descargas para la web:** se guardan en `%USERPROFILE%\Downloads` (con `MONITOR_PASES_DIR`, en `<datos>/descargas`) y se abre el Explorador con el fichero; desde el iframe del panel de VS Code un `<a download>` no es fiable. Solo lleva lo que usa la web: grupos `{tipo, titulo, cod, repo (corto), release, feature, nombre, componentes: [{nom, tipo, subida, cod, resp}]}`.
+- **Componentes de un proyecto** (ficha del proyecto): commits de las ramas del proyecto y los que citan la feature o sus historias (sin merges; máximo 400 commits, ficheros por `diffs.commit`, con caché). De cada componente, el **último DP** (el más reciente que instala alguno de sus ficheros); «sin DP» si ninguno. Los ya en producción no salen ni se descargan salvo que se marque.
 - **Nombre y marca:**
   - «RDR Coding», con «by NFQ».
   - El logo es el chip **C1**: chip con «RDR» en trazos, sin `</>`.
@@ -207,14 +209,8 @@ Sube `VERSION` en `mp/__init__.py`: es también la versión del plugin. Borra lo
 `MONITOR_PASES_DIR=<scratch> python3 monitor.py --demo --sin-navegador --puerto 8777`. Para pasar la pantalla de entrada sin Jira, Playwright intercepta `/api/sesion` y pone `jira.estado = "iniciada"`. Las llamadas a la API llevan la cabecera `X-Monitor-Clave`, así que desde la página se usa `import('/comun.js')` y su `api()`.
 
 ### 7.5 Integraciones
-- `pases-datos`:
-  - `dps/<repo>/<DP>.json`, formato `monitor-pases/dp-1`;
-  - `pases/pase-AAAA-MM-DD.json`, formato `monitor-pases/1`;
-  - `diagnostico/`;
-  - `equipo/proyectos-nfq.json`.
-
-  `CALCULO = 5` en `mp/publicar.py`: si cambia cómo se calcula lo que instala un DP, súbelo para que se vuelva a publicar.
-- Vista **Pase** de la app: propone componentes por feature. **Añadir DP** (2.7.0) mete los componentes de un DP concreto. «Guardar y compartir con la web» lo sube a `pases-datos`.
+- Ficheros para la web (`mp/exportar.py`): `POST /api/dp/descargar` (uno o varios DPs), `/api/proyecto/componentes` y `/api/proyecto/descargar`, `/api/pase/descargar`. `rd-s-nfq/pases-datos` ya no se usa (se puede archivar).
+- Vista **Pase** de la app: propone componentes por feature. **Añadir DP** (2.7.0) mete los componentes de un DP concreto. «Guardar» lo deja en la VDI; «Descargar para la web», en Descargas.
 
 ### 7.6 Exploración del logo
 `docs/logo-rdr-coding/` contiene las páginas de opciones que se le enseñaron. Ábrelas en un navegador. Recorrido de sus respuestas:
@@ -229,17 +225,15 @@ Sube `VERSION` en `mp/__init__.py`: es también la versión del plugin. Borra lo
 
 ## 8. Pases Calendados ↔ RDR Coding
 
-Hasta el 30 de noviembre la web no leía nada de `pases-datos`. Ahora:
-- **En la web**, botón **«Traer de RDR Coding»** en la hoja del pase (`HojaPase.jsx`, `DlgRdr`). Lee por el backend (`apps-script/pases/RdrCoding_Pases.gs`; acciones `rdrCodingPase`, `rdrCodingDps` y `rdrCodingDp`; `PASES_DATOS_TOKEN`):
-  - el pase preparado para esa fecha;
-  - y cualquier DP compartido, por su código.
-
-  Al importar:
-  - eliges componentes y proyecto (existente o nuevo);
-  - lo que ya está en el pase sale marcado;
+Desde el 2 de diciembre (RDR Coding 2.8.0) **no hay ninguna conexión** entre la VDI y un GitHub de NFQ:
+- **En RDR Coding** se descarga lo que hace falta (§7.2): un DP, los componentes de un proyecto o el pase.
+- **En la web**, botón **«Importar DPs»** en la hoja del pase (`HojaPase.jsx`, `DlgRdr`): se eligen uno o varios `.json` (o se arrastran). Valida el formato `rdr-coding/web-1` y solo coge nom/tipo/subida/cod/resp. Al importar:
+  - eliges componentes y proyecto (existente o nuevo; se propone por la feature o el nombre);
+  - lo que ya está en el pase sale marcado; un componente que viene en dos ficheros (DP y proyecto) solo se marca la primera vez («También en…»);
   - los DPs nuevos entran en el orden antes del arranque;
   - se valida el tipo, la subida y el *schema* del código.
-- Se probó con un backend simulado (crea el proyecto, añade componentes y ordena). **No se ha probado contra el backend real** porque falta `PASES_DATOS_TOKEN` y pegar los ficheros.
+- Ya no hay backend para esto: se borró `apps-script/pases/RdrCoding_Pases.gs` (y sus acciones) y `PASES_DATOS_TOKEN` sobra.
+- Probado con ficheros reales de la demo y un backend simulado (llega `agregarComponentes` con los componentes elegidos).
 
 ---
 
@@ -264,13 +258,14 @@ Hasta el 30 de noviembre la web no leía nada de `pases-datos`. Ahora:
 **Le toca a Pablo:**
 0. **Urgente:** hasta que `rd.surveillance@nfq.es` esté verificado en «Enviar como» de su Gmail **no sale ningún correo del hub** (ver §6). Luego: quitar `rdr.surveillance@nfq.es`, borrar o cambiar la propiedad `CORREO_REMITENTE` si existe, pegar `_comun/Correo.gs`, `guardias/Codigo_Guardias.gs`, `pases/Avisos_Pases.gs`, `pases/Codigo_Pases.gs`, `comidas/Comidas_Recordatorios.gs` y `vacaciones/Codigo_Vacaciones.gs` + **Nueva versión**, y ejecutar `probarRemitente` (solo le llega a él).
 1. Pegar en el Apps Script los ficheros de §6 (mejor todo `apps-script/`) y hacer **Nueva versión**. **Imprescindible `equipo/Codigo_Equipo.gs` (2 dic, lista de consulta)**: sin él la lista de consulta no se guarda (la web avisa). El 2 dic pegó al menos `equipo/Codigo_Equipo.gs` (Gestión de equipo ya guarda); falta confirmar el resto y `timereport/Codigo_TimeReport.gs` con el aviso del día 1.
-2. Crear la propiedad `PASES_DATOS_TOKEN`: token de `rd-s-nfq/pases-datos`, Contents Read-only.
+2. Pegar también `pases/Codigo_Pases.gs` y `_comun/Hub.gs` (2 dic, sin «Traer de RDR Coding») y **borrar `pases/RdrCoding_Pases.gs` del proyecto**. Si existe la propiedad `PASES_DATOS_TOKEN`, borrarla. El repositorio `rd-s-nfq/pases-datos` ya no se usa: archivarlo o borrarlo cuando quiera.
+3. Instalar RDR Coding 2.8.0 en la VDI (y que lo instale el equipo).
 
 **Te toca a ti:** nada abierto. (Comprobado el 2 dic: el despliegue de la web de `109304d` y la release de RDR Coding 2.7.2 pasaron en `rd-s-nfq/team-hub`. `deploy.yml` solo corre si se toca `beyond-the-grid/`.)
 
 **Preguntas abiertas a Pablo (no bloquean):**
 - La clave exacta del número de paquete en `build.properties`. La app la detecta, pero no está confirmada.
-- Si `DP-KYTL-4628` sale ya con sus 2 componentes. Si no, que envíe el diagnóstico sin contenido desde la app.
+- Si `DP-KYTL-4628` sale ya con sus 2 componentes. Si no, que descargue el diagnóstico sin contenido desde la app y lo mande.
 - Si una compañera con problemas de red (GitHub BBVA «No se encuentra el servidor», Jira no se recoge) queda resuelta con la 2.7.1. Si no, pedir la salida de `git config --get http.proxy` o el proxy de Windows y ponerlo en Ajustes → Conexión.
 - Si quiere el correo de soporte también en las formaciones HTML (`public/formacion/*.html`), en su última diapositiva.
 - Si la lista de consulta debe bloquearse también en los backends de la sección Equipo (hoy el bloqueo es solo de la web).
@@ -279,7 +274,7 @@ Hasta el 30 de noviembre la web no leía nada de `pases-datos`. Ahora:
 
 ## 11. Historial reciente (lo último primero)
 
-- **2 dic** · Gestión de equipo rehecha: lista compacta por equipo principal y lista de consulta (solo Formación) con alta en bloque · Time Report: el aviso de evidencias pasa del día 2 al 1 (primer día de la quincena siguiente) · Migración a `rd-s-nfq` y RDR Coding 2.7.2 (CI y release comprobadas) · Traspaso en CONTEXTO.md · Correo de soporte en el pie y en el acceso · Welcome pack: SCIs y caída de operación · RDR Coding 2.7.1 (proxy automático; Jira no se queda esperando).
+- **2 dic** · RDR Coding 2.8.0: sin GitHub NFQ, descargas para la web (DP, componentes del proyecto y pase) y «Importar DPs» en Pases Calendados; componentes de cada proyecto por los commits de sus historias (último DP) · Correo: todo sale de `rd.surveillance@nfq.es` · Gestión de equipo rehecha: lista compacta por equipo principal y lista de consulta (solo Formación) con alta en bloque · Time Report: el aviso de evidencias pasa del día 2 al 1 (primer día de la quincena siguiente) · Migración a `rd-s-nfq` y RDR Coding 2.7.2 (CI y release comprobadas) · Traspaso en CONTEXTO.md · Correo de soporte en el pie y en el acceso · Welcome pack: SCIs y caída de operación · RDR Coding 2.7.1 (proxy automático; Jira no se queda esperando).
 - **1 dic** · Time Report: las evidencias se renombran al volver a Mi Time Report. En Market Abuse y Comms se quedaban sin renombrar porque nadie consultaba su estado.
 - **30 nov** · Pases Calendados ← RDR Coding · «Solo consulta» · «Sin correos» · RDR Coding 2.6.2 y 2.6.3 (producción = `main`; versión en el nombre del `.vsix`) · 2.7.0 (Añadir DP).
 - **29 nov** · RDR Coding 2.4–2.6.1: `build.properties` y paquete de GoldenSource, qué DP instala cada fichero, logo C1, panel que se abre al momento, repaso visual, GitHub NFQ en segundo plano y arreglo de Windows al desconectar Jira.

@@ -1,13 +1,12 @@
-// RDR Coding · inicio de sesión con GitHub BBVA y Jira. GitHub NFQ (solo para compartir con la web)
-// no se pide aquí: está en Ajustes. GitHub va por el gestor de credenciales de Git (la misma sesión que git pull).
+// RDR Coding · inicio de sesión con GitHub BBVA y Jira. GitHub va por el gestor de credenciales de Git
+// (la misma sesión que git pull). La app no se conecta a ningún GitHub de NFQ.
 import { html, useState, useEffect } from "./vendor/preact-htm.mjs";
 import { api, BotonTema, Icono, Marca } from "./comun.js";
 import { ConectarJira } from "./jira.js";
 
-const NOMBRE = { bbva: "GitHub BBVA", nfq: "GitHub NFQ" };
+const NOMBRE = { bbva: "GitHub BBVA" };
 const PARA = {
   bbva: "Para leer los repositorios, los commits, las Actions y los DPs.",
-  nfq: "Opcional. Solo para compartir los DPs y los pases con la web del equipo (rd-s-nfq/pases-datos).",
 };
 
 export function FilaSesion({ quien, s, host, onIniciar, onCerrar, paso, etiqueta }) {
@@ -32,10 +31,10 @@ export function FilaSesion({ quien, s, host, onIniciar, onCerrar, paso, etiqueta
 
 export function PantallaEntrada({ estado, entrar, tema, cambiarTema, jira, recargarJira, abrirAyuda }) {
   const [ses, setSes] = useState(estado.sesion);
-  const [hosts, setHosts] = useState({ bbva: "bbva.ghe.com", nfq: "github.com" });
+  const [hosts, setHosts] = useState({ bbva: "bbva.ghe.com" });
   const [cadena, setCadena] = useState(false);  // «Conectar todo»: una tras otra
   const [hechos, setHechos] = useState([]);     // pasos ya lanzados por la cadena (no se repiten si fallan)
-  useEffect(() => { api("config").then((c) => setHosts({ bbva: c.bbva.host, nfq: c.nfq.host || "github.com" }), () => {}); }, []);
+  useEffect(() => { api("config").then((c) => setHosts({ bbva: c.bbva.host }), () => {}); }, []);
   const ej = ses?.jira?.estado;
   const conJira = !!jira?.url;
   const ocupado = Object.values(ses || {}).some((s) => s?.estado === "iniciando") || ej === "entrando" || ej === "comprobando";
@@ -47,13 +46,11 @@ export function PantallaEntrada({ estado, entrar, tema, cambiarTema, jira, recar
   const jiraOk = !conJira || ej === "iniciada";
   const obligatorias = bbva && jiraOk;
   const comprobando = ses?.bbva?.estado === "iniciando" && !ses?.bbva?.interactiva || ej === "comprobando";
-  // Dentro solo con las de BBVA (GitHub y Jira); la de NFQ, si la hay o si la persona ya eligió entrar sin ella.
-  // Se entra con las de BBVA (GitHub y Jira). GitHub NFQ es solo para compartir con la web: se intenta sola por detrás
-  // (si Git ya la tiene) y, si no, se conecta cuando haga falta desde Ajustes.
+  // Se entra con las de BBVA (GitHub y Jira).
   useEffect(() => { if (obligatorias) entrar(); }, [obligatorias]);
   const iniciar = (quien) => api("sesion/iniciar", { quien }).then(() => api("sesion").then(setSes), () => {});
   const iniciarJira = () => api("jira/navegador", {}).then(() => api("sesion").then(setSes), () => {});
-  // «Conectar todo»: GitHub BBVA → Jira → GitHub NFQ, esperando a que acabe cada una.
+  // «Conectar todo»: GitHub BBVA → Jira, esperando a que acabe cada una.
   useEffect(() => {
     if (!cadena || ocupado) return;
     const sig = !bbva ? "bbva" : !jiraOk ? "jira" : null;

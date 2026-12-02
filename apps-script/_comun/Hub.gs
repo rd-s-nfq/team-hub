@@ -150,7 +150,7 @@ function diagnosticarHub() {
   ['GITHUB_TOKEN', 'CLAVE_EQUIPO'].forEach(function (k) {
     if (props.indexOf(k) < 0) Logger.log('⚠ Falta la propiedad ' + k + ' (Gestión de equipo no podrá guardar).');
   });
-  if (props.indexOf('PASES_DATOS_TOKEN') < 0) Logger.log('ℹ Sin PASES_DATOS_TOKEN: Pases Calendados no podrá traer los DPs de RDR Coding (pases-datos).');
+  if (props.indexOf('PASES_DATOS_TOKEN') >= 0) Logger.log('ℹ PASES_DATOS_TOKEN ya no se usa (los DPs de RDR Coding se importan desde fichero): puedes borrarla.');
   if (props.indexOf('vac:campanas') < 0) Logger.log('ℹ Sin vac:campanas: vacaciones usará los formularios por defecto (Navidad 2026).');
   if (props.indexOf('FIRMANTES_LATAM') < 0) Logger.log('ℹ Sin FIRMANTES_LATAM: ofertas solo tendrá los firmantes del código.');
   Logger.log('Responsable del hub (pruebas y respuestas): ' + _hubResponsable() + ' · ejecuta el script: ' + (Session.getActiveUser().getEmail() || '?'));

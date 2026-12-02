@@ -1,6 +1,6 @@
 """Package descriptor: el XML de la raíz del repositorio que dice qué se instala
 en un DP. Un fichero que cambia en el DP pero no aparece en el descriptor no se
-instala, así que no es un componente del DP (ni del pase, ni de pases-datos).
+instala, así que no es un componente del DP (ni del pase, ni de lo que se descarga para la web).
 
 No sabemos de antemano cómo es el XML de cada repositorio, así que se lee
 entero: cada texto y cada atributo es una «entrada» (con dónde está: la ruta de

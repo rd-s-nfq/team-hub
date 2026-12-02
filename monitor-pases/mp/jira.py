@@ -644,63 +644,15 @@ class Jira:
                                     "total": len(out), "activos": len([y for y in out if not y["fin"]])}
         return [y for y in out if not y["fin"]]
 
-    RUTA_NFQ = "equipo/proyectos-nfq.json"
-
-    def _leer_nfq_equipo(self):
-        """La selección del equipo en pases-datos (si hay sesión de NFQ). Gana la más reciente."""
-        if self.demo:
-            return
-        try:
-            from .pase import cliente_nfq
-            cfg = self.cfg.get()
-            n = cfg["nfq"]
-            cli = cliente_nfq(cfg)
-            d = cli.get("repos/%s/contents/%s" % (n["repo"], self.RUTA_NFQ), {"ref": n.get("rama") or "main"}, etag=False)[0] or {}
-            remoto = json.loads(base64.b64decode(d.get("content") or "").decode("utf-8") or "{}")
-        except Exception:
-            return
-        claves = [k for k in remoto.get("proyectos") or [] if RE_CLAVE.fullmatch(str(k))]
-        if remoto.get("fecha", "") > (self.nfq.get("fecha") or ""):
-            with self._c:
-                self.nfq = {"claves": sorted(set(claves)), "por": str(remoto.get("por") or "")[:80], "fecha": remoto.get("fecha", ""),
-                            "compartido": True}
-
     def guardar_nfq(self, claves, por=""):
-        """Guarda qué proyectos son de NFQ y, con sesión de NFQ, lo comparte en pases-datos (solo las claves)."""
+        """Guarda qué proyectos son de NFQ (solo en este equipo: no se comparte con nada de fuera)."""
         claves = sorted({str(k).strip().upper() for k in claves or [] if RE_CLAVE.fullmatch(str(k).strip().upper())})
         with self._c:
-            self.nfq = {"claves": claves, "por": str(por or "")[:80], "fecha": _ahora(), "compartido": False}
+            self.nfq = {"claves": claves, "por": str(por or "")[:80], "fecha": _ahora()}
         self.guardar()
-        motivo = ""
-        if self.demo:
-            motivo = ""  # en la demo no se comparte
-        else:
-            try:
-                from .pase import cliente_nfq
-                cfg = self.cfg.get()
-                n = cfg["nfq"]
-                cli = cliente_nfq(cfg)
-                rama = n.get("rama") or "main"
-                sha = None
-                try:
-                    sha = (cli.get("repos/%s/contents/%s" % (n["repo"], self.RUTA_NFQ), {"ref": rama}, etag=False)[0] or {}).get("sha")
-                except ErrorGHE as e:
-                    if e.estado != 404:
-                        raise
-                contenido = json.dumps({"proyectos": claves, "por": self.nfq["por"], "fecha": self.nfq["fecha"]}, ensure_ascii=False, indent=1) + "\n"
-                cuerpo = {"message": "Proyectos de NFQ: %d" % len(claves), "branch": rama,
-                          "content": base64.b64encode(contenido.encode("utf-8")).decode("ascii")}
-                if sha:
-                    cuerpo["sha"] = sha
-                cli.escribir("PUT", "repos/%s/contents/%s" % (n["repo"], self.RUTA_NFQ), cuerpo)
-                with self._c:
-                    self.nfq["compartido"] = True
-                self.guardar()
-            except Exception as e:
-                motivo = "No se ha podido compartir con el equipo (%s). Se ha guardado en tu equipo." % (str(e)[:120] or "sin sesión de NFQ")
         # Los nuevos de NFQ: sus historias y SDATOOL en la siguiente lectura.
         threading.Thread(target=self.sincronizar, kwargs={"completa": True}, name="jira", daemon=True).start()
-        return dict(self.nfq, motivo=motivo)
+        return dict(self.nfq, motivo="")
 
     def _lista_campos(self):
         out = list(CAMPOS_BASE)
@@ -931,7 +883,6 @@ class Jira:
                         and (x.get("t") or "").lower() not in tipos_proy}
             self.mon.aplicar_mapa_feature(mapa)
             if refresco:
-                self._leer_nfq_equipo()
                 self._proyectos_en_desarrollo(cli)
                 self.ultima_completa = time.time()
             self.sincro = {"estado": "ok", "fin": _ahora(), "segundos": round(time.time() - inicio, 1), "llamadas": cli.llamadas}
@@ -1080,20 +1031,10 @@ class Jira:
                 "historico": len([x for x in out if x.get("fin")]),
                 "marcadosNFQ": len(self.nfq.get("claves") or [])}
 
-    def enviar_diagnostico(self, ident, usuario=""):
-        """Sube el informe que la persona ha visto (por su id) a pases-datos/diagnostico/."""
+    def descargar_diagnostico(self, ident):
+        """El informe que la persona ha visto (por su id), para que lo guarde y lo mande ella si quiere."""
         informe = self._informes.get(ident)
         if not informe:
-            raise ValueError("Vuelve a generar el diagnóstico antes de enviarlo.")
-        if self.demo:
-            return {"ok": True, "fichero": "(en la demo no se envía)"}
-        from .pase import cliente_nfq
-        cfg = self.cfg.get()
-        n = cfg["nfq"]
-        cli = cliente_nfq(cfg)
-        destino = "diagnostico/jira-%s.json" % time.strftime("%Y%m%d-%H%M%S")
-        contenido = json.dumps(informe, ensure_ascii=False, indent=1) + "\n"
-        r = cli.escribir("PUT", "repos/%s/contents/%s" % (n["repo"], destino), {
-            "message": "Diagnóstico de Jira (monitor-pases %s)" % VERSION, "branch": n.get("rama") or "main",
-            "content": base64.b64encode(contenido.encode("utf-8")).decode("ascii")})
-        return {"ok": True, "fichero": ((r or {}).get("content") or {}).get("html_url") or destino}
+            raise ValueError("Vuelve a generar el diagnóstico antes de descargarlo.")
+        return informe
+

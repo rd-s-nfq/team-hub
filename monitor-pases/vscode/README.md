@@ -4,7 +4,7 @@ GitHub BBVA, Jira, los DPs y el `.json` del pase, dentro de VS Code.
 
 ## Empezar
 1. Pulsa **RDR Coding** en la barra de estado (abajo a la izquierda) o el icono de la barra lateral.
-2. La primera vez, **Conectar todo**: GitHub BBVA, Jira y GitHub NFQ, una ventana tras otra.
+2. La primera vez, **Conectar todo**: GitHub BBVA y Jira, una ventana tras otra.
 3. **Jira** se abre en **Chrome** (o Edge si no hay Chrome): entras con tu usuario de BBVA y la ventana se cierra sola.
 
 Todo lo de la app está en su manual: botón **?** o `F1` dentro del panel.

@@ -50,8 +50,6 @@ POR_DEFECTO = {
         "ca": "",
         "transporte": "python",
     },
-    "nfq": {"host": "github.com", "api": "", "repo": "rd-s-nfq/pases-datos", "rama": "main", "carpeta": "pases", "token": "",
-            "proxy": "", "ca": "", "transporte": "python", "usuario": "", "publicarDPs": True},
     "jira": {"url": "", "token": "", "proyectoReleases": "CIBRDR", "campoFeature": "", "campoTechVersion": "", "proxy": "", "ca": "", "navegador": "",
              "proyectoProyectos": "", "tiposProyecto": "Feature, Task", "estadoFin": "Deployed, Discarded"},
     "copilot": {"entrada": "", "modelo": "", "opciones": "", "permitirComandos": False, "urlRepo": "https://{host}/{repo}.git"},
@@ -65,7 +63,7 @@ POR_DEFECTO = {
     "puerto": 8765,
 }
 
-SECRETOS = (("bbva", "token"), ("nfq", "token"), ("jira", "token"))
+SECRETOS = (("bbva", "token"), ("jira", "token"))
 
 
 def carpeta_datos():
@@ -121,7 +119,6 @@ def recurso(nombre):
 CAMPOS_EQUIPO = {
     "bbva": ("host", "organizaciones", "filtroRepos", "repos", "excluirRepos", "patronRama", "patronRelease", "soloRamasDeProyecto", "maxRamasSinCodigo", "patronIntegracion",
              "baseProduccion", "basesRepo", "patronDP", "workflowsDP", "leerLogs", "refrescoMin", "diasActividad", "releasesPorRepo"),
-    "nfq": ("host", "repo", "rama", "carpeta", "publicarDPs"),
     "jira": ("url", "proyectoReleases", "campoFeature", "campoTechVersion", "proyectoProyectos", "tiposProyecto", "estadoFin"),
 }
 
@@ -149,13 +146,9 @@ class Config:
         self.equipo = leer_json(recurso("config-equipo.json"), {}) or {}
         self.base = _mezclar(POR_DEFECTO, self.equipo)
         self.propia = leer_json(self.ruta, {}) or {}
-        # La organización de GitHub NFQ pasó de rdr-nfq a rd-s-nfq: quien tuviera
-        # el repo antiguo guardado a mano sigue publicando en el nuevo.
-        repo = (self.propia.get("nfq") or {}).get("repo")
-        if isinstance(repo, str) and repo.startswith("rdr-nfq/"):
-            self.propia["nfq"]["repo"] = "rd-s-nfq/" + repo[len("rdr-nfq/"):]
-            if self.propia["nfq"]["repo"] == self.base["nfq"].get("repo"):
-                del self.propia["nfq"]["repo"]
+        # La app ya no se conecta a GitHub NFQ (2.8.0): se olvida lo que hubiera de él, token incluido.
+        if self.propia.pop("nfq", None) is not None:
+            escribir_json(self.ruta, self.propia)
         self.datos = _mezclar(self.base, self.propia)
         self.sesiones = None  # lo pone la app (mp.sesion.Sesiones)
 
@@ -164,7 +157,7 @@ class Config:
         with self._cerrojo:
             d = copy.deepcopy(self.datos)
         if self.sesiones:
-            for q in ("bbva", "nfq"):
+            for q in ("bbva",):
                 t = self.sesiones.token(q)
                 if t:
                     d[q]["token"] = t

@@ -26,7 +26,7 @@ from .jira import Jira
 from .diffs import Diffs
 from .ghe import ErrorGHE, api_de_host
 from .navegar import Navegar
-from .publicar import publicar_dps
+from . import exportar as X
 from .sesion import Sesiones
 from .sincro import cliente_bbva
 
@@ -114,7 +114,7 @@ class App:
         sc = dict(self.mon.sincro)
         lineas = ["- Versión de la app: %s%s" % (VERSION, " (demo)" if self.demo else ""),
                   "- Pestaña abierta: %s" % (vista or "?"),
-                  "- GitHub BBVA: %s; GitHub NFQ: %s; Jira: %s" % ((ses.get("bbva") or {}).get("estado"), (ses.get("nfq") or {}).get("estado"), sj.get("estado")),
+                  "- GitHub BBVA: %s; Jira: %s" % ((ses.get("bbva") or {}).get("estado"), sj.get("estado")),
                   "- Sincronización: %s; repositorios al día: %s%s" % (sc.get("estado"), "/".join(str(x) for x in sc.get("repos") or []),
                                                                        " · sigue a las %s" % sc.get("reanuda") if sc.get("estado") == "pausada" else ""),
                   "- Primera carga terminada: %s" % ("sí" if self.mon.ultima_completa else "no"),
@@ -122,34 +122,22 @@ class App:
         return "\n".join(lineas)
 
     def tras_sincronizar(self):
-        try:
-            self.publicar()
-        finally:
-            self.jira.sincronizar()  # con lo nuevo de GitHub (claves de los commits, features, releases)
-
-    def publicar(self, forzar=False):
-        if self.demo:
-            return {"publicados": 0, "motivo": "En la demo no se publica nada."}
-        usuario = (self.ses.publica().get("nfq") or {}).get("usuario") or ""
-        return publicar_dps(self.mon, self.cfg, usuario, forzar=forzar)
+        self.jira.sincronizar()  # con lo nuevo de GitHub (claves de los commits, features, releases)
 
     def tras_iniciar(self, quien):
         if quien == "bbva":
             self.mon.pedir_sincro()
-        else:
-            threading.Thread(target=self.publicar, daemon=True).start()
+
+    def descargar(self, nombre, doc, abrir=True):
+        """Guarda un fichero en Descargas (nada sale de la VDI) y abre la carpeta. -> {ruta, fichero}"""
+        ruta = X.guardar(self.cfg.dir, nombre, doc)
+        if abrir and not self.demo:
+            X.mostrar(ruta)
+        return {"ruta": str(ruta), "fichero": ruta.name}
 
     # ── acciones ────────────────────────────────────────────────────────────
     def probar(self, destino):
         cfg = self.cfg.get()
-        if destino == "nfq":
-            cli = P.cliente_nfq(cfg)
-            repo, cab = cli.get("repos/" + cfg["nfq"]["repo"], etag=False)
-            permisos = repo.get("permissions") or {}
-            return {"ok": True, "texto": "Acceso a %s (%s)%s." % (
-                repo.get("full_name"), "privado" if repo.get("private") else "PÚBLICO: el .json del pase sería visible para cualquiera",
-                "" if permisos.get("push", True) else "; tu usuario no puede escribir en él"),
-                "publico": not repo.get("private")}
         b = cfg["bbva"]
         if not b.get("token"):
             raise ErrorGHE("Falta el token de GitHub BBVA.", pista="Pégalo en Ajustes → Conexión.")
@@ -191,8 +179,7 @@ class App:
         if metodo == "GET" and ruta == "/api/jira/sesion-estado":
             return self.jira.publica()
         if metodo == "POST" and ruta == "/api/jira/nfq":
-            # Quién: el usuario de GitHub NFQ (lo que se comparte en pases-datos no lleva datos de BBVA).
-            return self.jira.guardar_nfq(cuerpo.get("claves") or [], (self.ses.publica().get("nfq") or {}).get("usuario") or "")
+            return self.jira.guardar_nfq(cuerpo.get("claves") or [])
         if metodo == "POST" and ruta == "/api/jira/navegador":
             return self.jira.conectar_navegador(nuevo=bool(cuerpo.get("nuevo")))
         if metodo == "POST" and ruta == "/api/jira/cerrar":
@@ -202,8 +189,8 @@ class App:
             return {"pedida": True}
         if metodo == "POST" and ruta == "/api/jira/diagnostico":
             return self.jira.diagnostico()
-        if metodo == "POST" and ruta == "/api/jira/diagnostico/enviar":
-            return self.jira.enviar_diagnostico(cuerpo.get("id") or "")
+        if metodo == "POST" and ruta == "/api/jira/diagnostico/descargar":
+            return self.descargar("diagnostico-jira", self.jira.descargar_diagnostico(cuerpo.get("id") or ""))
         if metodo == "POST" and ruta == "/api/ayuda/preguntar":
             return {"id": self.copilot.ayuda(cuerpo.get("pregunta"), self._situacion(cuerpo.get("vista") or ""), cuerpo.get("historial"))}
         if metodo == "POST" and ruta == "/api/latido":
@@ -211,11 +198,8 @@ class App:
             return {"ok": True}
         if metodo == "GET" and ruta == "/api/estado":
             c = self.cfg.get()
-            n = c["nfq"]
             return dict(self.mon.resumen(), version=VERSION, demo=self.demo, carpeta=str(self.cfg.dir), sesion=dict(self.ses.publica(), jira=self.jira.publica()),
                         dias=int(c["bbva"].get("diasActividad") or 45), filtroRepos=c["bbva"].get("filtroRepos") or "",
-                        nfq={"repo": n.get("repo"), "rama": n.get("rama") or "main", "carpeta": n.get("carpeta") or "",
-                             "listo": bool(n.get("repo") and n.get("token")) and not self.demo},
                         tipos=sorted({r.get("tipo") for r in c.get("reglas") or [] if r.get("tipo")}),
                         subidas=sorted({r.get("subida") for r in c.get("reglas") or [] if r.get("subida")}
                                        | {v for v in (c.get("reposSubida") or {}).values() if v}))
@@ -235,8 +219,7 @@ class App:
             return self.ses.publica()
         # DPs
         if metodo == "GET" and ruta == "/api/dps":
-            return {"dps": self.mon.dps(), "nfq": {"repo": self.cfg.get()["nfq"].get("repo"),
-                                                   "sesion": (self.ses.publica().get("nfq") or {}).get("estado") == "iniciada"}}
+            return {"dps": self.mon.dps()}
         if metodo == "GET" and ruta == "/api/dp":
             d = self.mon.dp(q.get("repo", ""), q.get("cod", ""))
             if d is None:
@@ -248,14 +231,25 @@ class App:
             return self.diffs.gsp_dp(q.get("repo", ""), q.get("cod", ""))
         if metodo == "GET" and ruta == "/api/dp/descriptor":
             return self.mon.forma_descriptor(q.get("repo", ""), q.get("cod", ""))
-        if metodo == "POST" and ruta == "/api/dp/descriptor/enviar":
-            from .publicar import enviar_diagnostico
+        if metodo == "POST" and ruta == "/api/dp/descriptor/descargar":
             informe = self.mon.forma_descriptor(cuerpo.get("repo") or "", cuerpo.get("cod") or "")
-            return enviar_diagnostico(self.cfg.get(), "descriptor", informe, demo=self.demo)
+            return self.descargar("diagnostico-descriptor", dict(informe, app=VERSION))
+        if metodo == "POST" and ruta == "/api/dp/descargar":
+            # Uno o varios DPs, para importarlos en la web (Pases Calendados → Importar DPs).
+            claves = [(str(x.get("repo") or ""), str(x.get("cod") or "")) for x in cuerpo.get("dps") or []][:200]
+            doc = X.documento_dps(self.mon, claves)
+            nombre = claves[0][1] if len(doc["grupos"]) == 1 else "DPs-%d" % len(doc["grupos"])
+            return dict(self.descargar(nombre, doc), componentes=sum(len(g["componentes"]) for g in doc["grupos"]))
+        if metodo == "POST" and ruta == "/api/proyecto/componentes":
+            return X.componentes_proyecto(self.mon, self.diffs, cuerpo.get("feature") or "", cuerpo.get("historias") or [])
+        if metodo == "POST" and ruta == "/api/proyecto/descargar":
+            res = X.componentes_proyecto(self.mon, self.diffs, cuerpo.get("feature") or "", cuerpo.get("historias") or [])
+            g = X.grupo_proyecto(res, cuerpo.get("nombre") or "", bool(cuerpo.get("produccion")), bool(cuerpo.get("soloSinDp")))
+            if not g["componentes"]:
+                raise ValueError("No hay componentes que descargar.")
+            return dict(self.descargar(res["feature"], X.documento([g])), componentes=len(g["componentes"]))
         if metodo == "GET" and ruta == "/api/gsp":
             return self.diffs.gsp(q.get("repo", ""), q.get("antes", ""), q.get("despues", ""), q.get("ruta", ""), q.get("rutaAntes", ""))
-        if metodo == "POST" and ruta == "/api/dps/publicar":
-            return self.publicar(forzar=True)
         # Repositorios (como la web de GitHub)
         if metodo == "GET" and ruta == "/api/repo/refs":
             return self.nav.refs(q.get("repo", ""))
@@ -334,14 +328,14 @@ class App:
             self.mon.guardar()
             return {"ok": True}
         if metodo == "POST" and ruta == "/api/pase/vista":
-            return {"pase": P.limpiar(cuerpo.get("pase") or {})}
+            limpio = P.limpiar(cuerpo.get("pase") or {})
+            return {"pase": limpio, "web": X.documento_pase(limpio)}
         if metodo == "POST" and ruta == "/api/pase/guardar":
             limpio, destino = P.guardar(self.cfg.dir, cuerpo.get("pase") or {})
             return {"pase": limpio, "ruta": str(destino)}
-        if metodo == "POST" and ruta == "/api/pase/subir":
-            if self.demo:
-                raise ValueError("En la demo no se sube nada: configura tu repositorio de NFQ en la app real.")
-            return P.subir(self.cfg.get(), self.cfg.dir, str(cuerpo.get("fecha") or ""))
+        if metodo == "POST" and ruta == "/api/pase/descargar":
+            limpio, _ = P.guardar(self.cfg.dir, cuerpo.get("pase") or {})
+            return self.descargar("pase-" + limpio["pase"], X.documento_pase(limpio))
         if metodo == "GET" and ruta == "/api/pases":
             return {"pases": P.listar(self.cfg.dir), "carpeta": str(self.cfg.dir / "pases")}
         if metodo == "POST" and ruta == "/api/reglas/probar":

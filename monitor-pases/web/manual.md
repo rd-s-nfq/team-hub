@@ -23,7 +23,7 @@ El RDR Coding es una app para la **VDI de BBVA**. Junta en un solo sitio lo que 
 Al abrirla comprueba si ya tienes las sesiones y, si están, entra sola. Si falta alguna, pulsa **Conectar todo**: abre una tras otra las ventanas de inicio de sesión que falten y solo tienes que entrar como siempre en cada una.
 1. **GitHub BBVA** (obligatoria): repositorios, commits, Actions y DPs. Se abre la ventana de GitHub; si ya tienes sesión en Git, entra sola.
 2. **Jira** (obligatoria): proyectos, historias, SDATOOL y releases. Se abre Jira en Chrome (o Edge) y entras con tu usuario de BBVA (ver *Jira*).
-La de **GitHub NFQ** no se pide al entrar: solo sirve para compartir con la web del equipo los DPs, los pases y qué proyectos son de NFQ (en `rd-s-nfq/pases-datos`). Si Git ya la tiene, se conecta sola; si no, está en *Ajustes → Sesiones*.
+La app **no se conecta a ningún GitHub de NFQ**. Lo que necesita la web del equipo (DPs y componentes) lo **descargas tú** y lo importas en la web (ver *Llevar los DPs a la web*).
 
 Sin GitHub BBVA y Jira no se puede entrar. Solo se piden la primera vez: GitHub lo guarda Git (almacén de credenciales de Windows) y Jira, el perfil del navegador de la app. Si dentro de la app se pierde la sesión de Jira, arriba sale **Conectar Jira**: un clic y vuelve a entrar.
 
@@ -84,7 +84,7 @@ En *Proyectos → En desarrollo (elegir)* salen todos los de Jira:
 2. Si quieres, *Marcar los que tienen ramas* marca de golpe los que tienen ramas abiertas en vuestros repos.
 3. Pulsa **Guardar**.
 
-> **Importante:** la selección se **comparte con el equipo** en `pases-datos` (solo las claves, como `CIBRDR-1234`) si tienes la sesión de GitHub NFQ. Cuando otra persona abre la app, ve la misma.
+> La selección se guarda **solo en tu equipo** (en la VDI): no se comparte con nada de fuera.
 
 Filtros: *En desarrollo* / *Histórico*, tipo (Feature, Task), marcados / sin marcar y buscador. Los tipos, los estados terminados y el proyecto se cambian en *Ajustes → Jira*.
 
@@ -103,6 +103,7 @@ Filtros: buscador, *En desarrollo* / *Histórico* y *Solo sin SDATOOL* (para det
 Al pulsar una feature ves su ficha:
 - botones *Abrir en Jira*, *Ver sus ramas* y *Preparar pase*;
 - sus **historias**, con estado, quién la tiene, release (*tech-version*) y en qué repos tiene commits. *no cuelga de la feature* = se cita en los commits de sus ramas, pero en Jira no está unida a esta feature;
+- sus **componentes modificados**: los que tocan los commits de sus historias (y de las ramas del proyecto), con tipo, subida, repo y su **último DP**. Si un componente está en varios DPs, **manda el más reciente**; si no está en ninguno, sale **sin DP** (salen primero). *Solo sin DP* deja solo esos y **Descargar para la web** baja la lista (ver *Llevar los DPs a la web*). Los que ya están en producción no salen salvo que lo marques;
 - sus ramas y releases en GitHub.
 
 ### Releases de CIBRDR
@@ -140,7 +141,7 @@ Los DPs detectados en las Actions, agrupados por **Release**, **Proyecto** o **R
 ### Cada DP
 - Cuándo se generó y en qué commit.
 - Sus **componentes** (nombre, tipo y subida) y cuántos ficheros y líneas cambia.
-- Una marca discreta (✓) si ya está compartido con la web del equipo. Con la sesión de GitHub NFQ se comparten solos en cada sincronización; *Compartir N con la web* lo fuerza.
+- Un botón de **descarga** (⤓) para llevarlo a la web: ver *Llevar los DPs a la web*.
 
 Pulsa un DP para ver todos sus componentes (con buscador y filtro por tipo) y sus **modificaciones**: lo que trae frente a producción.
 
@@ -159,7 +160,7 @@ La app busca en la raíz del commit del DP un `.xml` con «descriptor» en el no
 - En la lista de DPs, **N fuera del descriptor** dice cuántos ficheros cambian sin instalarse.
 - **build.properties** (en la raíz, solo en objetosgs) dice el **número del paquete de GoldenSource**. No es el número del DP: el DP es común a todos los repositorios. La comprobación lo enseña junto al de producción y avisa si **no cambia** (GoldenSource lo instalaría con el mismo número que ya tiene). En la lista de DPs sale como **paquete GS N** (en rojo si no cambia). La clave se busca sola (`package.number`…); si es otra, ponla en *Ajustes → Package descriptor y .gsp*.
 - Si el descriptor no nombra **ninguno** de los ficheros del DP, la app no lo entiende y no aparta nada (la comprobación lo avisa).
-- **Ver el diagnóstico del descriptor** enseña su forma: los nombres de las etiquetas y atributos, cuántas entradas tiene cada uno y cuántos ficheros casan. **Ningún valor, ruta ni nombre de componente.** Con *Enviar a NFQ* se manda tal cual para ajustar cómo se lee.
+- **Ver el diagnóstico del descriptor** enseña su forma: los nombres de las etiquetas y atributos, cuántas entradas tiene cada uno y cuántos ficheros casan. **Ningún valor, ruta ni nombre de componente.** Con *Descargar* lo bajas tal cual para mandárnoslo y ajustar cómo se lee.
 - En **Ajustes → Package descriptor y .gsp** se puede cambiar el nombre del fichero, limitarlo a algunos repositorios o quedarse solo con algunas etiquetas.
 
 ### Comparar .gsp sin ruido
@@ -230,13 +231,23 @@ Prepara el `.json` del pase.
 2. La app propone los componentes de las ramas pendientes de producción, con su DP, tipo y subida.
 3. Revisa y ajusta: quita componentes, cambia nombres, añade alguno a mano.
 4. **Añadir DP**: escribe el código de un DP concreto (DP-KYTL-…) en la cabecera del proyecto y entran sus componentes (los que instala según su package descriptor), con ese DP. Sirve para DPs que no salen solos de las ramas del proyecto.
-5. **Guardar** lo deja en tu equipo; **Guardar y compartir con la web** lo manda a `rd-s-nfq/pases-datos`. Antes ves exactamente lo que sale.
-6. En la web, en **Pases Calendados → Traer de RDR Coding**, ese pase aparece para la misma fecha: eliges qué componentes entran y en qué proyecto. Desde ahí también se puede traer cualquier DP que la app haya compartido, por su código.
+5. **Guardar** lo deja en tu equipo; **Descargar para la web** lo baja a tu carpeta de Descargas para importarlo en la web. Antes ves exactamente lo que lleva.
+
+### Llevar los DPs a la web {#a-la-web}
+La app **no se conecta a ningún GitHub de NFQ**: nada sale solo de la VDI. Para llevar algo a Pases Calendados:
+1. En la app, pulsa **Descargar** en lo que quieras llevar:
+   - un **DP** (el ⤓ de cada DP en la pestaña DPs, o *Descargar para la web* en su ficha);
+   - los **componentes de un proyecto** (en su ficha, *Componentes modificados → Descargar para la web*);
+   - el **pase** preparado (pestaña Pase → *Descargar para la web*).
+2. Se guarda un `.json` en tu carpeta de **Descargas** y se abre la carpeta.
+3. En la web, en **Pases Calendados → Importar DPs**, eliges uno o varios ficheros (o los arrastras): eliges qué componentes entran y en qué proyecto.
+
+El fichero lleva **solo lo que usa la web**: código del DP, nombre corto del repo, release, feature y, de cada componente, nombre, tipo, subida y DP. Ni código, ni rutas, ni commits, ni ramas, ni personas.
 
 ## Ajustes {#ajustes}
 
 ### Sesiones y conexión
-- **Sesiones:** GitHub BBVA, GitHub NFQ y Jira.
+- **Sesiones:** GitHub BBVA y Jira.
 - **Conexión:**
   - organización y **filtro de repositorios** (`props.uuaa:KYTL0000`, lo mismo que en el buscador de GitHub);
   - repositorios sueltos o excluidos;
@@ -294,7 +305,7 @@ Hay tres botones:
 ### Diagnóstico
 Si algo no cuadra (un campo con otro nombre, releases con otro formato…), usa *Ajustes → Jira → Generar diagnóstico*:
 - Prueba cómo está montado vuestro Jira y prepara un informe **sin contenido**: nombres de campos, cifras y formas como `9.999.9`. Ni títulos, ni descripciones, ni personas.
-- Lo revisas en pantalla y, si quieres, lo envías a `pases-datos/diagnostico/` para ajustar la app.
+- Lo revisas en pantalla y, si quieres, lo **descargas** para mandárnoslo tú.
 
 ## Filtros, vistas e «Ir a…» {#filtros}
 
@@ -327,10 +338,9 @@ Escribe un trozo del nombre de un repositorio, una rama, una release, un proyect
 
 - La app solo escucha en tu propio equipo (`127.0.0.1`) y cada llamada lleva una clave de sesión.
 - Los tokens y contraseñas los guarda Git (almacén de credenciales de Windows); la sesión de Jira vive en el perfil de Chrome (o Edge) de la app, cifrada por el propio navegador. La app no escribe secretos en disco.
-- **Solo sale de la VDI** lo que se publica en `rd-s-nfq/pases-datos`:
-  - los DPs: release, features y nombres de componentes, nunca código;
-  - los pases que subes tú;
-  - los diagnósticos de Jira y del package descriptor, si los envías tú tras revisarlos (solo formas y cifras, sin contenido).
+- **La app no envía nada fuera de la VDI** ni se conecta a ningún GitHub de NFQ. Solo sale lo que **descargas tú** y llevas a la web:
+  - los DPs y los componentes de un proyecto o del pase: DP, release, feature y nombre, tipo y subida de cada componente; nunca código ni rutas;
+  - los diagnósticos de Jira y del package descriptor, si los descargas tú tras revisarlos (solo formas y cifras, sin contenido).
 - El chat de ayuda usa Copilot, igual que la pestaña Copilot.
 - Los datos locales viven en `%USERPROFILE%\.monitor-pases`.
 

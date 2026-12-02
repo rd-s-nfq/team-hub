@@ -517,7 +517,6 @@ pre.json { margin: 0; background: var(--surface-2); border-radius: var(--r); pad
 /* ── DPs ── */
 .dp-btn { border: 0; cursor: pointer; }
 .dp-btn:hover { outline: 2px solid var(--serene); outline-offset: 1px; }
-.publicar-dps { margin-left: auto; display: inline-flex; gap: 10px; align-items: center; font-size: 12px; }
 .ico-release { width: 30px; height: 30px; border-radius: 8px; background: var(--electric); color: var(--sand); display: grid; place-items: center; flex: none; }
 .grupo-cab .feats { display: flex; flex-wrap: wrap; gap: 4px; }
 .lista-dps { list-style: none; margin: 0; padding: 0; }
@@ -683,7 +682,6 @@ kbd { font: 700 11px/1 var(--f-body); padding: 2px 5px; border-radius: 4px; bord
 .barra-grupos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; }
 .etq-seg { font-size: 12px; font-weight: 700; color: var(--ink-2); }
 .barra-grupos .segmento button { height: 30px; }
-.barra-grupos .publicar-dps { margin-left: auto; }
 .plegar-grupo { border: 0; background: none; cursor: pointer; padding: 4px; margin: -4px -6px -4px -4px; border-radius: var(--r-sm); color: var(--ink-2); display: grid; }
 .plegar-grupo:hover { background: var(--hover); color: var(--ink); }
 .grupo.plegado .grupo-cab { border-bottom: 0; }
@@ -1040,7 +1038,5 @@ tr.fuera-desc td { color: var(--ink-3); }
 .lista-fuera li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
 /* Compartido con la web (pases-datos): discreto, no invita a pulsar */
-.pub-dp { display: inline-flex; width: 18px; justify-content: center; color: var(--ink-3); }
-.pub-dp .icono { width: 15px; height: 15px; }
-.pub-dp-txt { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; }
-.pub-dp-txt .icono { width: 14px; height: 14px; }
+.bajar-dp { width: 30px; padding: 0; justify-content: center; color: var(--ink-3); }
+.bajar-dp:hover { color: var(--brand); }

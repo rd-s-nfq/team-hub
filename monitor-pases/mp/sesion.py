@@ -1,4 +1,4 @@
-"""Inicio de sesión en GitHub BBVA (GHE) y GitHub NFQ sin registrar nada:
+"""Inicio de sesión en GitHub BBVA (GHE) sin registrar nada:
 se piden las credenciales a Git (`git credential fill`), que en Windows las
 gestiona Git Credential Manager. Si ya hay sesión guardada la devuelve sin
 preguntar; si no, abre la ventana de inicio de sesión de GitHub en el
@@ -13,8 +13,8 @@ import time
 from .ghe import Cliente, ErrorGHE, api_de_host
 
 SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-QUIEN = ("bbva", "nfq")
-NOMBRE = {"bbva": "GitHub BBVA", "nfq": "GitHub NFQ"}
+QUIEN = ("bbva",)
+NOMBRE = {"bbva": "GitHub BBVA"}
 
 
 def _git_credencial(accion, host, usuario=None, token=None, interactiva=True, timeout=300):
@@ -53,14 +53,14 @@ class Sesiones:
 
     def _cliente(self, quien, token):
         s = self.cfg.get()[quien]
-        api = s.get("api") or api_de_host(s.get("host") or ("github.com" if quien == "nfq" else ""))
+        api = s.get("api") or api_de_host(s.get("host"))
         return Cliente(api, token, s.get("proxy"), s.get("ca"), transporte=s.get("transporte"))
 
     def _proxy_auto(self, quien):
         """Busca el proxy con el que se llega a la API y lo guarda en Ajustes. -> bool"""
         from . import red
         s = self.cfg.get()[quien]
-        api = s.get("api") or api_de_host(s.get("host") or ("github.com" if quien == "nfq" else ""))
+        api = s.get("api") or api_de_host(s.get("host"))
         proxy, _ = red.detectar(api.rstrip("/") + "/", s.get("ca") or "")
         if not proxy:
             return False
@@ -84,7 +84,7 @@ class Sesiones:
             self.estado[quien] = {"estado": "iniciando", "interactiva": interactiva}
         try:
             s = self.cfg.get()[quien]
-            host = s.get("host") or ("github.com" if quien == "nfq" else "")
+            host = s.get("host")
             if self.demo:
                 if not interactiva:  # en la demo se enseña la pantalla de inicio de sesión
                     raise ErrorGHE("Sin sesión guardada.")

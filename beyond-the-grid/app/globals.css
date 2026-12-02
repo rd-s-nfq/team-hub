@@ -1326,6 +1326,8 @@ body.ph-con-lote .ph .ph-aviso { bottom: 104px; }
 .ph .dlg-cab { display: flex; justify-content: space-between; align-items: center; }
 .ph .dos { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
 /* Traer de RDR Coding: un bloque por proyecto del pase preparado o por DP traído */
+.ph .soltar { display: flex; align-items: center; gap: 10px; padding: 18px 16px; border: 1.5px dashed var(--line-soft); border-radius: 12px; cursor: pointer; font-size: 14px; transition: border-color .15s, background .15s; }
+.ph .soltar:hover, .ph .soltar.encima, .ph .soltar:focus-within { border-color: currentColor; background: rgba(133, 200, 255, .08); }
 .ph .rdr-g { display: grid; gap: 10px; border: 1px solid var(--line-soft); border-radius: 12px; padding: 12px; }
 .ph .rdr-g .prev { min-height: 0; max-height: 34vh; }
 .ph .rdr-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }

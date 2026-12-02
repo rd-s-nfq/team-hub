@@ -2,7 +2,7 @@
 // SDATOOL y sus historias, releases del proyecto (RDR) con las historias de
 // Jira frente a las de los commits, conexión y diagnóstico.
 import { html, useState, useEffect, useMemo, useRef } from "./vendor/preact-htm.mjs";
-import { api, ChipJira, Icono, colorDe, copiarTexto, corto, fCorta, hace, historiasEn, issueJira, plural, uniq, urlJira } from "./comun.js";
+import { api, avisoDescarga, ChipJira, Icono, colorDe, copiarTexto, corto, fCorta, hace, historiasEn, issueJira, plural, uniq, urlJira } from "./comun.js";
 import { Volver } from "./diffs.js";
 
 /* ── Qué historias cita GitHub y dónde ── */
@@ -182,7 +182,60 @@ function ListaProyectos({ estado, jira, ir, preparar, elegir }) {
   </div>`;
 }
 
-export function VistaProyecto({ feature, estado, jira, ir, volver, preparar, setF, f: filtros, setAbierta }) {
+/* Componentes que tocan los commits de las historias del proyecto (y de su feature). El DP de cada uno
+   es el ÚLTIMO que lo instala; sin ninguno, «sin DP». Se descargan para la web (Pases Calendados → Importar DPs). */
+function ComponentesProyecto({ feature, historias, nombre, ir, aviso }) {
+  const [r, setR] = useState(null);
+  const [err, setErr] = useState(null);
+  const [soloSin, setSoloSin] = useState(false);
+  const [conProd, setConProd] = useState(false);
+  const [bajando, setBajando] = useState(false);
+  const clave = historias.join(",");
+  useEffect(() => {
+    let vivo = true;
+    setR(null); setErr(null);
+    api("proyecto/componentes", { feature, historias }).then((x) => vivo && setR(x), (e) => vivo && setErr(e.message));
+    return () => { vivo = false; };
+  }, [feature, clave]);
+  const visibles = (r?.componentes || []).filter((c) => (conProd || !c.enProduccion) && (!soloSin || !c.cod));
+  const nProd = (r?.componentes || []).filter((c) => c.enProduccion).length;
+  const bajar = async () => {
+    setBajando(true);
+    try { avisoDescarga(aviso, await api("proyecto/descargar", { feature, historias, nombre, produccion: conProd, soloSinDp: soloSin })); }
+    catch (e) { aviso(e.message, "mal"); } finally { setBajando(false); }
+  };
+  return html`<section class="caja" aria-labelledby="pr-c" style="margin-bottom:16px">
+    <h2 id="pr-c">Componentes modificados ${r ? html`<span class="chip">${r.componentes.length}</span>` : ""}
+      ${r?.sinDp ? html`<span class="chip chip-mal">${r.sinDp} sin DP</span>` : ""}</h2>
+    <p class="suave" style="margin:0 0 10px">Los que tocan los commits de sus historias${r ? ` (${plural(r.commits, "commit", "commits")})` : ""}. De cada uno, su <b>último DP</b>: si está en varios, manda el más reciente.</p>
+    ${err ? html`<p class="nota" role="alert">${err}</p>` : !r ? html`<p class="tenue"><${Icono} n="actualizar" cls="gira" /> Leyendo los commits de las historias…</p>` : html`
+      ${(r.avisos || []).map((a) => html`<p class="nota" key=${a}>${a}</p>`)}
+      ${r.componentes.length ? html`<div class="filtros">
+        <label class="interruptor"><input type="checkbox" checked=${soloSin} onChange=${(e) => setSoloSin(e.target.checked)} /> Solo sin DP</label>
+        ${nProd ? html`<label class="interruptor"><input type="checkbox" checked=${conProd} onChange=${(e) => setConProd(e.target.checked)} /> También los que ya están en producción (${nProd})</label>` : ""}
+        <span class="tenue">${plural(visibles.length, "componente", "componentes")}</span>
+        <button class="btn btn-s btn-pri" style="margin-left:auto" disabled=${bajando || !visibles.length} onClick=${bajar}
+          title="Solo nombre, tipo, subida y DP de cada componente, para importarlo en la web (Pases Calendados → Importar DPs)">
+          <${Icono} n=${bajando ? "actualizar" : "descargar"} cls=${bajando ? "gira" : ""} /> Descargar para la web</button>
+      </div>` : ""}
+      ${visibles.length ? html`<div style="overflow-x:auto"><table class="tabla tabla-comp-proy">
+        <thead><tr><th scope="col">Componente</th><th scope="col">Tipo</th><th scope="col">Subida</th><th scope="col">Repo</th><th scope="col">Último DP</th><th scope="col">Historias</th></tr></thead>
+        <tbody>${visibles.map((c) => html`<tr key=${c.repo + c.nom + c.tipo}>
+          <td><b>${c.nom}</b>${c.borrado ? html` <span class="chip chip-mal">se borra</span>` : ""}</td>
+          <td>${c.tipo || html`<span class="chip chip-borde">sin regla</span>`}</td>
+          <td>${c.subida || "—"}</td>
+          <td class="tenue">${corto(c.repo)}</td>
+          <td>${c.cod ? html`<button class="lnk mono" onClick=${() => ir({ vista: "dp", repo: c.repo, cod: c.cod })} title=${c.dps.length > 1 ? "También en " + c.dps.slice(1).join(", ") : ""}>${c.cod}</button>
+              ${c.dps.length > 1 ? html` <span class="tenue">+${c.dps.length - 1}</span>` : ""}${c.enProduccion ? html` <span class="chip chip-ok">en producción</span>` : ""}`
+            : html`<span class="chip chip-mal">sin DP</span>`}</td>
+          <td>${c.historias.length ? c.historias.slice(0, 3).map((k) => html`<${ChipJira} key=${k} k=${k} />`) : html`<span class="tenue">commits de la rama</span>`}
+            ${c.historias.length > 3 ? html`<span class="tenue"> +${c.historias.length - 3}</span>` : ""}</td>
+        </tr>`)}</tbody></table></div>`
+        : html`<p class="suave" style="margin:0">${r.componentes.length ? "Ninguno con estos filtros." : "Los commits de sus historias no tocan ningún componente."}</p>`}`}
+  </section>`;
+}
+
+export function VistaProyecto({ feature, estado, jira, ir, volver, preparar, setF, f: filtros, setAbierta, aviso }) {
   const fj = jira?.features?.[feature];
   const gh = estado.proyectos.find((p) => p.feature === feature);
   const enGH = useMemo(() => historiasEnGitHub(estado), [estado, jira]);
@@ -232,6 +285,8 @@ export function VistaProyecto({ feature, estado, jira, ir, volver, preparar, set
         })}</tbody></table></div>` : html`<p class="suave" style="margin:0">${jira?.sesion?.estado === "iniciada" ? "Jira no tiene historias de esta feature." : "Conecta Jira para ver sus historias."}</p>`}
     </section>
 
+    <${ComponentesProyecto} feature=${feature} historias=${filasHist} nombre=${fj?.s || gh?.nombre || ""} ir=${ir} aviso=${aviso} />
+
     <section class="caja" aria-labelledby="pr-r">
       <h2 id="pr-r">Ramas y releases en GitHub <span class="chip">${ramas.length}</span></h2>
       ${ramas.length ? html`<ul class="lista">${ramas.map((r) => html`<li key=${r.id}>
@@ -271,7 +326,7 @@ function ElegirNFQ({ estado, jira, ir, recargar, aviso }) {
     try {
       const r = await api("jira/nfq", { claves: [...sel] });
       const n = plural(r.claves.length, "proyecto", "proyectos");
-      aviso?.(r.motivo || `Guardado: ${n} de NFQ.${r.compartido ? " Compartido con el equipo." : ""}`, r.motivo ? "mal" : undefined);
+      aviso?.(r.motivo || `Guardado: ${n} de NFQ.`, r.motivo ? "mal" : undefined);
       recargar?.();
     } catch (e) { aviso?.(e.message, "mal"); } finally { setGuardando(false); }
   };
@@ -279,7 +334,7 @@ function ElegirNFQ({ estado, jira, ir, recargar, aviso }) {
   return html`<div>
     <p class="suave" style="margin:0 0 12px;max-width:820px">Las <b>${(info.tipos || ["Feature", "Task"]).join(" y ")}</b> de <b class="mono">${info.proyecto || "CIBRDR"}</b>.${" "}
       Las que están en <b>${info.fin || "Deployed, Discarded"}</b> van al <b>histórico</b>. Marca las que son de NFQ: son las que se ven en <i>Proyectos</i>
-      ${jira?.nfq?.compartido ? html`· <span class="tenue">la selección se comparte con el equipo (pases-datos${jira.nfq.por ? ", último cambio de " + jira.nfq.por : ""}${jira.nfq.fecha ? " " + hace(jira.nfq.fecha) : ""})</span>` : ""}.</p>
+      <span class="tenue">(se guarda solo en tu equipo)</span>.</p>
     ${info.error && !lista.length ? html`<p class="nota" role="alert">Jira no acepta la consulta de proyectos: ${info.error}</p>` : ""}
     ${info.consulta && info.consulta !== "completa" ? html`<p class="nota">Jira no reconoce los tipos «${(info.tipos || []).join(", ")}». Revisa los nombres en Ajustes → Jira.</p>` : ""}
     <div class="filtros">
@@ -412,8 +467,8 @@ export function SeccionJiraRama({ d, jira }) {
   </section>`;
 }
 
-/* ── Diagnóstico (lo revisa la persona antes de enviarlo) ── */
-export function DiagnosticoJira({ aviso, nfq }) {
+/* ── Diagnóstico (lo revisa la persona antes de descargarlo) ── */
+export function DiagnosticoJira({ aviso }) {
   const [d, setD] = useState(null);
   const [ocupado, setOcupado] = useState("");
   const ref = useRef(null);
@@ -422,27 +477,27 @@ export function DiagnosticoJira({ aviso, nfq }) {
     setOcupado("generar");
     try { setD(await api("jira/diagnostico", {})); } catch (e) { aviso(e.message, "mal"); } finally { setOcupado(""); }
   };
-  const enviar = async () => {
-    setOcupado("enviar");
-    try { const r = await api("jira/diagnostico/enviar", { id: d.id }); aviso("Diagnóstico enviado.", "ok", String(r.fichero).startsWith("http") ? r.fichero : null); setD(null); }
+  const descargar = async () => {
+    setOcupado("descargar");
+    try { const r = await api("jira/diagnostico/descargar", { id: d.id }); aviso("Descargado " + r.fichero + ": mándalo tú si quieres que lo revisemos.", "ok"); setD(null); }
     catch (e) { aviso(e.message + (e.pista ? " " + e.pista : ""), "mal"); } finally { setOcupado(""); }
   };
   return html`<div>
     <p class="suave" style="margin:0 0 8px">Prueba cómo está montado vuestro Jira (campos, releases, dónde está el SDATOOL…) y prepara un informe <b>sin contenido</b>:
-      nombres de campos, cifras y formas como «9.999.9». Ni títulos, ni descripciones, ni personas. Lo revisas aquí antes de enviarlo a
-      <span class="mono">${nfq?.repo || "pases-datos"}/diagnostico/</span>, para ajustar la app.</p>
+      nombres de campos, cifras y formas como «9.999.9». Ni títulos, ni descripciones, ni personas. Lo revisas aquí y se descarga en tu carpeta de Descargas:
+      no se envía a ningún sitio.</p>
     <button class="btn" onClick=${generar} disabled=${!!ocupado}><${Icono} n=${ocupado === "generar" ? "actualizar" : "chispa"} cls=${ocupado === "generar" ? "gira" : ""} /> Generar diagnóstico</button>
     ${d && html`<div class="dialogo-velo" onMouseDown=${(e) => e.target === e.currentTarget && !ocupado && setD(null)}>
       <div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="dj-t">
-        <div class="dialogo-cab"><h2 id="dj-t" tabindex="-1" ref=${ref}>Esto es lo que se enviaría</h2>
+        <div class="dialogo-cab"><h2 id="dj-t" tabindex="-1" ref=${ref}>Esto es lo que lleva el diagnóstico</h2>
           <button class="btn btn-t btn-s" onClick=${() => setD(null)} disabled=${!!ocupado} aria-label="Cerrar"><${Icono} n="cerrar" /></button></div>
         <div class="dialogo-cuerpo">
-          <p>Se guarda en <span class="mono">${nfq?.repo || "pases-datos"}/diagnostico/</span> tal cual lo ves. Revísalo: si algo te parece sensible, no lo envíes.</p>
+          <p>Se descarga tal cual lo ves. Revísalo: si algo te parece sensible, no lo mandes.</p>
           <pre class="json" tabindex="0" aria-label="Contenido del diagnóstico">${JSON.stringify(d.informe, null, 1)}</pre>
         </div>
         <div class="dialogo-pie">
-          <button class="btn" onClick=${() => setD(null)} disabled=${!!ocupado}>No enviar</button>
-          <button class="btn btn-pri" onClick=${enviar} disabled=${!!ocupado}>${ocupado === "enviar" ? "Enviando…" : "Enviar a pases-datos"}</button>
+          <button class="btn" onClick=${() => setD(null)} disabled=${!!ocupado}>Cerrar</button>
+          <button class="btn btn-pri" onClick=${descargar} disabled=${!!ocupado}><${Icono} n="descargar" /> ${ocupado === "descargar" ? "Descargando…" : "Descargar"}</button>
         </div>
       </div>
     </div>`}

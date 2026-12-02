@@ -1,7 +1,7 @@
 // RDR Coding · DPs: cada release (release/x.y.z) es una subida y su
 // Action genera el DP. Qué componentes lleva cada DP y qué modificaciones.
 import { html, useState, useEffect, useMemo, useRef } from "./vendor/preact-htm.mjs";
-import { api, ChipJira, Icono, Rama, hace, fLarga, fCorta, corto, plural, colorDe, leerLS, ponerLS, uniq, jira, historiasEn, issueJira, copiarTexto } from "./comun.js";
+import { api, avisoDescarga, ChipJira, Icono, Rama, hace, fLarga, fCorta, corto, plural, colorDe, leerLS, ponerLS, uniq, jira, historiasEn, issueJira, copiarTexto } from "./comun.js";
 import { PanelRelease } from "./jira.js";
 import { BarraFiltros, pasa, propsDeRepos, useFacetas } from "./filtros.js";
 import { Diferencias, Cargando, Volver, BarraRuido } from "./diffs.js";
@@ -17,18 +17,18 @@ function DiagnosticoDescriptor({ repo, cod, aviso }) {
   if (!f) return html`<p class="tenue">Preparando el diagnóstico…</p>`;
   const enviar = async () => {
     setEnviando(true);
-    try { const r = await api("dp/descriptor/enviar", { repo, cod }); setEnviado(r.fichero || "enviado"); }
+    try { const r = await api("dp/descriptor/descargar", { repo, cod }); setEnviado(r.fichero || "descargado"); }
     catch (e) { aviso?.(e.message, "mal"); } finally { setEnviando(false); }
   };
   return html`<div class="diag-forma">
-    <p style="margin:0 0 6px">Lo que se enviaría a NFQ: los nombres de las etiquetas y atributos del XML y cuántas entradas tiene cada uno,
-      y cuántos ficheros del DP casan con ellos. <b>Ningún valor, ruta ni nombre de componente.</b></p>
+    <p style="margin:0 0 6px">Lo que lleva el diagnóstico: los nombres de las etiquetas y atributos del XML y cuántas entradas tiene cada uno,
+      y cuántos ficheros del DP casan con ellos. <b>Ningún valor, ruta ni nombre de componente.</b> Se descarga en tu carpeta de Descargas: mándalo tú si quieres que lo revisemos.</p>
     <p class="tenue" style="margin:0 0 6px">${plural(f.nEntradas, "entrada", "entradas")} · casan ${f.nCasan} de ${plural(f.nFicheros, "fichero", "ficheros")}
       ${Object.keys(f.casanPor || {}).length ? " (" + Object.entries(f.casanPor).map(([k, n]) => `${n} por ${k}`).join(", ") + ")" : ""}${f.error ? " · " + f.error : ""}</p>
     ${f.etiquetas.length ? html`<div style="overflow-x:auto"><table><thead><tr><th>Etiqueta o atributo</th><th class="num">Entradas</th><th class="num">Con «/»</th><th class="num">Con extensión</th><th class="num">Casan</th></tr></thead>
       <tbody>${f.etiquetas.slice(0, 30).map((e) => html`<tr key=${e.donde}><td class="mono">${e.donde}</td><td class="num">${e.n}</td><td class="num">${e.conBarra}</td><td class="num">${e.conExtension}</td><td class="num">${e.casan}</td></tr>`)}</tbody></table></div>` : ""}
     <div class="diag-acc">
-      <button class="btn btn-s" disabled=${enviando || !!enviado} onClick=${enviar}><${Icono} n=${enviando ? "actualizar" : "subir"} cls=${enviando ? "gira" : ""} /> ${enviado ? "Enviado" : "Enviar a NFQ"}</button>
+      <button class="btn btn-s" disabled=${enviando || !!enviado} onClick=${enviar}><${Icono} n=${enviando ? "actualizar" : "descargar"} cls=${enviando ? "gira" : ""} /> ${enviado ? "Descargado" : "Descargar"}</button>
       <button class="btn btn-s" onClick=${() => copiarTexto(JSON.stringify(f, null, 1))}><${Icono} n="copiar" /> Copiar</button>
       ${enviado ? html`<span class="tenue">${enviado}</span>` : ""}
     </div>
@@ -122,10 +122,20 @@ function ChipFeature({ f, alias }) {
   return html`<span class="chip chip-acento" style=${{ background: colorDe(f) }} title=${alias?.[f] || ""}>${f}</span>`;
 }
 
-/* Si el DP ya está compartido con la web del equipo (pases-datos): una marca discreta, sin enlace. */
-function EstadoPublicado({ d }) {
-  if (!d.publicado) return html`<span class="pub-dp" aria-hidden="true" />`;
-  return html`<span class="pub-dp" title=${"Compartido con la web del equipo " + fLarga(d.publicado.fecha)}><${Icono} n="ok" /><span class="sr">Compartido con la web</span></span>`;
+/* Descarga el DP para importarlo en la web (Pases Calendados → «Importar DPs»): solo código del DP, repo,
+   release, feature y los componentes (nombre, tipo, subida). Nada sale solo de la VDI. */
+export function DescargarDP({ d, aviso, texto }) {
+  const [ocupado, setOcupado] = useState(false);
+  const bajar = async (e) => {
+    e.stopPropagation();
+    setOcupado(true);
+    try { avisoDescarga(aviso, await api("dp/descargar", { dps: [{ repo: d.repo, cod: d.cod }] })); }
+    catch (er) { aviso(er.message, "mal"); } finally { setOcupado(false); }
+  };
+  const titulo = `Descargar ${d.cod} para importarlo en la web (Pases Calendados → Importar DPs)`;
+  return texto
+    ? html`<button class="btn btn-s btn-pri" disabled=${ocupado} onClick=${bajar} title=${titulo}><${Icono} n=${ocupado ? "actualizar" : "descargar"} cls=${ocupado ? "gira" : ""} /> ${texto}</button>`
+    : html`<button class="btn btn-t btn-s bajar-dp" disabled=${ocupado} onClick=${bajar} title=${titulo} aria-label=${titulo}><${Icono} n=${ocupado ? "actualizar" : "descargar"} cls=${ocupado ? "gira" : ""} /></button>`;
 }
 
 function Componentes({ comps, max = 6 }) {
@@ -185,7 +195,6 @@ function CabGrupoDP({ g, alias, ir, verHistorias, historiasAbiertas }) {
 export function VistaDPs({ estado, f, setF, setFacetas, ir, aviso }) {
   const [datos, setDatos] = useState(null);
   const [err, setErr] = useState(null);
-  const [publicando, setPublicando] = useState(false);
   const [soloReleases, setSoloReleases] = useState(false);
   const [modo, setModo] = useState(() => leerLS("mp-agrupar-dps", "release"));
   const [nGrupos, setNGrupos] = useState(MAX_GRUPOS_DPS);
@@ -203,16 +212,6 @@ export function VistaDPs({ estado, f, setF, setFacetas, ir, aviso }) {
   const grupos = useMemo(() => agruparDPs(lista, modo, alias), [lista, modo, alias]);
   useEffect(() => { setNGrupos(MAX_GRUPOS_DPS); }, [f, modo]);
   if (!datos) return html`<${Cargando} err=${err} texto="Cargando los DPs…" />`;
-  const publicar = async () => {
-    setPublicando(true);
-    try {
-      const r = await api("dps/publicar", {});
-      aviso(r.motivo || `${plural(r.publicados || 0, "DP publicado", "DPs publicados")}${r.yaEstaban ? `, ${r.yaEstaban} ya estaban` : ""}${r.errores?.length ? `; ${r.errores.length} con error: ${r.errores[0].error}` : ""}.`,
-        r.errores?.length ? "mal" : "ok");
-      cargar();
-    } catch (e) { aviso(e.message, "mal"); } finally { setPublicando(false); }
-  };
-  const sinPublicar = lista.filter((d) => !d.publicado && d.conclusion === "success").length;
   return html`<div class="contenido">
     <div class="titulo-vista"><h1>DPs</h1><p>${plural(lista.length, "DP", "DPs")} de ${plural(uniq(lista.map((d) => d.repo)).length, "repositorio", "repositorios")}. Cada release es una subida.</p></div>
     <${BarraFiltros} f=${f} setF=${setF} facetas=${facetas} total=${lista.length} placeholder="DP, release, feature o componente">
@@ -221,10 +220,6 @@ export function VistaDPs({ estado, f, setF, setFacetas, ir, aviso }) {
     <div class="barra-grupos">
       <span class="etq-seg">Agrupar por</span>
       <div class="segmento" role="group" aria-label="Agrupar por">${AGRUPAR_DPS.map(([m, t]) => html`<button key=${m} aria-pressed=${modo === m} onClick=${() => { setModo(m); ponerLS("mp-agrupar-dps", m); }}>${t}</button>`)}</div>
-      ${datos.nfq?.sesion && sinPublicar ? html`<span class="publicar-dps">
-        <button class="btn btn-t btn-s" disabled=${publicando} onClick=${publicar} title=${"Se comparten solos en cada sincronización (" + datos.nfq.repo + ")"}>
-          <${Icono} n=${publicando ? "actualizar" : "subir"} cls=${publicando ? "gira" : ""} /> Compartir ${sinPublicar} con la web</button>
-      </span>` : ""}
     </div>
     ${!(datos.dps || []).length ? html`<div class="vacio-mini">Todavía no se ha detectado ningún DP en las Actions.</div>` : ""}
     ${grupos.slice(0, nGrupos).map((g) => html`<section class="grupo" key=${g.k}>
@@ -245,8 +240,8 @@ export function VistaDPs({ estado, f, setF, setFacetas, ir, aviso }) {
           ${d.paquete?.valor ? html` <span class=${"chip " + (d.paquete.comparado && !d.paquete.cambia ? "chip-mal" : "chip-borde")}
             title=${d.paquete.comparado && !d.paquete.cambia ? "El número del paquete de GoldenSource (build.properties) no cambia frente a producción" : "Número del paquete de GoldenSource (build.properties)"}>paquete GS ${d.paquete.valor}</span>` : ""}
           ${d.nFuera ? html` <span class="chip chip-borde" title="Cambian, pero el package descriptor no los nombra: no se instalan y no cuentan">${d.nFuera} fuera del descriptor</span>` : ""}
-          ${d.descriptor?.ruta && !d.descriptor.aplica ? html` <span class="chip chip-mal" title=${(d.descriptor.error || "El descriptor no nombra ningún fichero del DP") + ": no se ha filtrado nada. Abre el DP y envía el diagnóstico del descriptor."}>descriptor sin entender</span>` : ""}</span>
-        <${EstadoPublicado} d=${d} />
+          ${d.descriptor?.ruta && !d.descriptor.aplica ? html` <span class="chip chip-mal" title=${(d.descriptor.error || "El descriptor no nombra ningún fichero del DP") + ": no se ha filtrado nada. Abre el DP y descarga el diagnóstico del descriptor."}>descriptor sin entender</span>` : ""}</span>
+        <${DescargarDP} d=${d} aviso=${aviso} />
       </li>`)}</ul>
     </section>`)}
     ${grupos.length > nGrupos && html`<button class="btn" onClick=${() => setNGrupos(nGrupos + MAX_GRUPOS_DPS)}>Ver ${Math.min(MAX_GRUPOS_DPS, grupos.length - nGrupos)} grupos más (quedan ${grupos.length - nGrupos})</button>`}
@@ -289,7 +284,7 @@ export function VistaDP({ repo, cod, volver, ir, estado, aviso }) {
           : html` Lo que trae frente a <b>${d.frente}</b>.`}</p>
       <div class="meta-commit">
         ${(d.features || []).map((f) => html`<${ChipFeature} key=${f} f=${f} alias=${alias} />`)}
-        ${d.publicado ? html`<span class="tenue pub-dp-txt" title=${"Compartido " + fLarga(d.publicado.fecha)}><${Icono} n="ok" /> Compartido con la web</span>` : ""}
+        <${DescargarDP} d=${{ repo, cod: d.cod }} aviso=${aviso} texto="Descargar para la web" />
         ${d.url ? html`<a class="btn btn-s" href=${d.url} target="_blank" rel="noopener noreferrer"><${Icono} n="externo" /> Ejecución</a>` : ""}
         <button class="btn btn-s" onClick=${() => ir({ vista: "repo", repo, sub: "codigo", ref: d.rama })}><${Icono} n="repo" /> Código de la rama</button>
         <button class="btn btn-s" onClick=${() => ir({ vista: "copilot", contexto: { tipo: "dp", repo, cod } })}><${Icono} n="chispa" /> Preguntar a Copilot</button>

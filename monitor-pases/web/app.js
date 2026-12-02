@@ -1,7 +1,7 @@
 // RDR Coding · interfaz. Preact + htm vendorizados: nada se descarga de internet.
 import { html, render, useState, useEffect, useMemo, useRef, useCallback } from "./vendor/preact-htm.mjs";
 import {
-  BotonTema, CLAVE, ChipDP, copiarTexto, ponerJira, ESTADO_PR, EstadoRun, FUENTE, Icono, Marca, Rama, api, clonar, colorDe, corto, fCorta, fLarga, hace, leerLS, plural, ponerColores, ponerIr, ponerLS, proximoSabado, uniq,
+  BotonTema, CLAVE, ChipDP, avisoDescarga, copiarTexto, ponerJira, ESTADO_PR, EstadoRun, FUENTE, Icono, Marca, Rama, api, clonar, colorDe, corto, fCorta, fLarga, hace, leerLS, plural, ponerColores, ponerIr, ponerLS, proximoSabado, uniq,
 } from "./comun.js";
 import { VistaCommits, VistaCommit, VistaDiffRama } from "./diffs.js";
 import { PantallaEntrada, FilaSesion } from "./entrada.js";
@@ -443,12 +443,12 @@ function construirPase(fecha, prop, borr) {
   };
 }
 
-function DialogoExportar({ pase, nfq, onCerrar, aviso, alGuardar }) {
+function DialogoExportar({ pase, onCerrar, aviso, alGuardar }) {
   const [vista, setVista] = useState(null);
   const [err, setErr] = useState(null);
   const [ocupado, setOcupado] = useState("");
   const ref = useRef(null);
-  useEffect(() => { api("pase/vista", { pase }).then((r) => setVista(r.pase), (e) => setErr(e.message)); }, []);
+  useEffect(() => { api("pase/vista", { pase }).then(setVista, (e) => setErr(e.message)); }, []);
   useEffect(() => {
     const previo = document.activeElement;
     ref.current?.focus();
@@ -459,34 +459,30 @@ function DialogoExportar({ pase, nfq, onCerrar, aviso, alGuardar }) {
     document.addEventListener("keydown", t);
     return () => document.removeEventListener("keydown", t);
   }, [ocupado]);
-  const guardar = async (subir) => {
-    setOcupado(subir ? "subir" : "guardar"); setErr(null);
+  const guardar = async (descargar) => {
+    setOcupado(descargar ? "descargar" : "guardar"); setErr(null);
     try {
-      const g = await api("pase/guardar", { pase });
-      if (subir) {
-        const s = await api("pase/subir", { fecha: pase.pase });
-        aviso("Pase guardado y compartido con la web.", "ok");
-      } else aviso("Guardado en " + g.ruta);
+      if (descargar) avisoDescarga(aviso, await api("pase/descargar", { pase }));
+      else aviso("Guardado en " + (await api("pase/guardar", { pase })).ruta);
       alGuardar();
       onCerrar();
     } catch (e) { setErr(e.message + (e.pista ? " " + e.pista : "")); setOcupado(""); }
   };
-  const n = vista ? vista.proyectos.reduce((a, p) => a + p.componentes.length, 0) : 0;
-  const destino = `${nfq.repo}/${nfq.carpeta ? nfq.carpeta + "/" : ""}pase-${pase.pase}.json`;
+  const n = vista ? vista.web.grupos.reduce((a, g) => a + g.componentes.length, 0) : 0;
   return html`<div class="dialogo-velo" onMouseDown=${(e) => e.target === e.currentTarget && !ocupado && onCerrar()}>
     <div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="exp-t">
       <div class="dialogo-cab"><h2 id="exp-t" tabindex="-1" ref=${ref}>Revisa el pase antes de guardarlo</h2>
         <button class="btn btn-t btn-s" onClick=${onCerrar} disabled=${!!ocupado} aria-label="Cerrar"><${Icono} n="cerrar" /></button></div>
       <div class="dialogo-cuerpo">
-        <p>El fichero solo lleva estos campos: proyectos, componentes (nombre, tipo, subida, DP, responsable, repo, rama y commit) y DPs. Ni código, ni rutas de ficheros, ni mensajes de commit.</p>
-        ${vista ? html`<p><b>${plural(vista.proyectos.length, "proyecto", "proyectos")}</b>, <b>${plural(n, "componente", "componentes")}</b>.
-          Se guarda en la VDI${nfq.listo ? html`; si lo compartes, también en la web del equipo (<span class="mono">${destino}</span>)` : ""}.</p>
-          <pre class="json" tabindex="0" aria-label="Contenido del fichero">${JSON.stringify(vista, null, 1)}</pre>` : !err ? html`<p>Preparando…</p>` : ""}
+        <p>El fichero para la web solo lleva los proyectos y sus componentes (nombre, tipo, subida, DP y responsable). Ni código, ni rutas, ni repos, ni commits.
+          Se descarga en tu carpeta de Descargas y lo importas tú en la web (Pases Calendados → «Importar DPs»).</p>
+        ${vista ? html`<p><b>${plural(vista.web.grupos.length, "proyecto", "proyectos")}</b>, <b>${plural(n, "componente", "componentes")}</b>. Esto es exactamente lo que lleva:</p>
+          <pre class="json" tabindex="0" aria-label="Contenido del fichero">${JSON.stringify(vista.web, null, 1)}</pre>` : !err ? html`<p>Preparando…</p>` : ""}
         ${err && html`<p class="nota" role="alert">${err}</p>`}
       </div>
       <div class="dialogo-pie">
-        ${nfq.listo ? html`<button class="btn" onClick=${() => guardar(true)} disabled=${!vista || !!ocupado} title=${"Se sube a " + destino}><${Icono} n="subir" /> ${ocupado === "subir" ? "Compartiendo…" : "Guardar y compartir con la web"}</button>` : ""}
-        <button class="btn btn-pri" onClick=${() => guardar(false)} disabled=${!vista || !!ocupado}><${Icono} n="guardar" /> ${ocupado === "guardar" ? "Guardando…" : "Guardar"}</button>
+        <button class="btn" onClick=${() => guardar(false)} disabled=${!vista || !!ocupado} title="Solo en la VDI, para seguir otro día"><${Icono} n="guardar" /> ${ocupado === "guardar" ? "Guardando…" : "Guardar"}</button>
+        <button class="btn btn-pri" onClick=${() => guardar(true)} disabled=${!vista || !!ocupado}><${Icono} n="descargar" /> ${ocupado === "descargar" ? "Descargando…" : "Descargar para la web"}</button>
       </div>
     </div>
   </div>`;
@@ -634,7 +630,7 @@ function VistaPase({ estado, aviso, preseleccion, limpiarPreseleccion }) {
         </div>` : ""}
       </div>
     </div>
-    ${exportar && html`<${DialogoExportar} pase=${pase} nfq=${estado.nfq} onCerrar=${() => setExportar(false)} aviso=${aviso} alGuardar=${cargarPases} />`}
+    ${exportar && html`<${DialogoExportar} pase=${pase} onCerrar=${() => setExportar(false)} aviso=${aviso} alGuardar=${cargarPases} />`}
   </div>`;
 }
 
@@ -708,7 +704,7 @@ function VistaAjustes({ estado, aviso, recargar, jira, recargarJira }) {
   const sesion = async (accion, quien) => {
     try { await api("sesion/" + accion, { quien }); setTimeout(recargar, 300); setTimeout(recargar, 2500); } catch (e) { aviso(e.message, "mal"); }
   };
-  const b = cfg.bbva, n = cfg.nfq, cp = cfg.copilot || {};
+  const b = cfg.bbva, cp = cfg.copilot || {};
   const regla = (i, k, v) => set(["reglas", i, k], v);
   const mover = (i, d) => setCfg((c) => { const x = clonar(c); const [r] = x.reglas.splice(i, 1); x.reglas.splice(i + d, 0, r); return x; });
   const features = uniq([...estado.proyectos.map((p) => p.feature).filter(Boolean), ...Object.keys(cfg.proyectos || {})]).sort();
@@ -720,12 +716,10 @@ function VistaAjustes({ estado, aviso, recargar, jira, recargarJira }) {
 
     <section class="caja" aria-labelledby="aj-ses">
       <h2 id="aj-ses">Sesiones</h2>
-      <p>Se piden a Git (Git Credential Manager): la misma sesión con la que haces git pull. Si tienes varias cuentas en un mismo GitHub, indica el usuario.</p>
+      <p>Se piden a Git (Git Credential Manager): la misma sesión con la que haces git pull. Si tienes varias cuentas en GitHub BBVA, indica el usuario. La app no se conecta a ningún GitHub de NFQ.</p>
       <${FilaSesion} quien="bbva" s=${estado.sesion?.bbva} host=${b.host} onIniciar=${() => sesion("iniciar", "bbva")} onCerrar=${() => sesion("cerrar", "bbva")} />
-      <${FilaSesion} quien="nfq" s=${estado.sesion?.nfq} host=${n.host || "github.com"} onIniciar=${() => sesion("iniciar", "nfq")} onCerrar=${() => sesion("cerrar", "nfq")} />
       <div class="rejilla" style="margin-top:12px">
         <label class="campo"><span>Usuario de GitHub BBVA (opcional)</span><input class="inp mono" value=${b.usuario || ""} onInput=${(e) => set(["bbva", "usuario"], e.target.value)} /></label>
-        <label class="campo"><span>Usuario de GitHub NFQ (opcional)</span><input class="inp mono" value=${n.usuario || ""} onInput=${(e) => set(["nfq", "usuario"], e.target.value)} /></label>
       </div>
     </section>
 
@@ -858,7 +852,7 @@ function VistaAjustes({ estado, aviso, recargar, jira, recargarJira }) {
       ${jira?.sesion?.estado === "iniciada" ? html`<div class="prueba"><button class="btn" onClick=${() => api("jira/sincronizar", {}).then(() => { aviso("Leyendo Jira…"); setTimeout(recargarJira, 1500); }, (e) => aviso(e.message, "mal"))}><${Icono} n="actualizar" /> Leer Jira ahora</button>
         ${jira?.sincro?.fin ? html`<span class="tenue">Última lectura ${hace(jira.sincro.fin)}${jira.sincro.estado === "error" ? " · " + (jira.sincro.error?.mensaje || "con error") : ""}</span>` : ""}</div>
         <h3 class="h-sub">Diagnóstico</h3>
-        <${DiagnosticoJira} aviso=${aviso} nfq=${estado.nfq} />` : ""}
+        <${DiagnosticoJira} aviso=${aviso} />` : ""}
     </section>
 
     <section class="caja" aria-labelledby="aj-cop">
@@ -880,28 +874,6 @@ function VistaAjustes({ estado, aviso, recargar, jira, recargarJira }) {
       <h2 id="aj-equipo">Ajustes del equipo</h2>
       <p>La organización, los patrones, los nombres de los proyectos y las reglas que vienen dentro del ejecutable salen de <span class="mono">monitor-pases/config-equipo.json</span>, en el repositorio. Cada persona solo pone su token. Lo que cambies aquí vale solo para ti${cfg.hayEquipo ? "" : " (este ejecutable no trae ajustes del equipo)"}.</p>
       <button class="btn btn-s" onClick=${copiarEquipo}><${Icono} n="copiar" /> Copiar mis ajustes para el equipo (sin tokens)</button>
-    </section>
-
-    <section class="caja" aria-labelledby="aj-nfq">
-      <h2 id="aj-nfq">Compartir con la web (GitHub NFQ)</h2>
-      <p>Opcional. Solo sirve para que la web del equipo vea los DPs (dps/…) y los pases (pases/…), en pases-datos: DPs, releases, features y componentes, nada de código.</p>
-      <label class="interruptor" style="margin-bottom:12px"><input type="checkbox" checked=${n.publicarDPs !== false} onChange=${(e) => set(["nfq", "publicarDPs"], e.target.checked)} /> Publicar los DPs nuevos automáticamente</label>
-      <div class="rejilla">
-        <label class="campo"><span>Repositorio</span><input class="inp mono" value=${n.repo} onInput=${(e) => set(["nfq", "repo"], e.target.value)} placeholder="rd-s-nfq/pases-datos" /></label>
-        <label class="campo"><span>Token (solo si no puedes iniciar sesión con Git)</span><input class="inp mono" type="password" autocomplete="off" value=${n.token} onInput=${(e) => set(["nfq", "token"], e.target.value)} placeholder=${tokenPh(n)} />
-          ${n.tokenConfigurado && (n.borrarToken ? html`<small>Se quitará al guardar.</small>` : html`<small><button class="btn btn-t btn-s" style="padding:0;height:auto" onClick=${() => set(["nfq", "borrarToken"], true)}>Quitar el token guardado</button></small>`)}</label>
-        <label class="campo"><span>Rama</span><input class="inp mono" value=${n.rama} onInput=${(e) => set(["nfq", "rama"], e.target.value)} /></label>
-        <label class="campo"><span>Carpeta</span><input class="inp mono" value=${n.carpeta} onInput=${(e) => set(["nfq", "carpeta"], e.target.value)} placeholder="pases" /></label>
-      </div>
-      <details style="margin-top:12px"><summary class="etq" style="cursor:pointer">Proxy y certificados para github.com</summary>
-        <div class="rejilla" style="margin-top:12px">
-          <label class="campo"><span>Proxy</span><input class="inp mono" value=${n.proxy} onInput=${(e) => set(["nfq", "proxy"], e.target.value)} placeholder="vacío = el del sistema" /></label>
-          <label class="campo"><span>Certificado raíz</span><input class="inp mono" value=${n.ca} onInput=${(e) => set(["nfq", "ca"], e.target.value)} placeholder="vacío = los del sistema" /></label>
-          <label class="campo"><span>Transporte</span><select class="inp" value=${n.transporte} onChange=${(e) => set(["nfq", "transporte"], e.target.value)}>
-            <option value="python">Python (por defecto)</option><option value="curl">curl</option></select></label>
-        </div>
-      </details>
-      <div class="prueba"><button class="btn" onClick=${() => probar("nfq")} disabled=${estado.demo}>Probar conexión</button><${Resultado} r=${res.nfq} /></div>
     </section>
 
     <p class="tenue" style="margin:0;font-size:12px">RDR Coding ${estado.version} · Registro de sincronizaciones (sin nombres ni código, por si hay que revisar algo):
@@ -1046,7 +1018,7 @@ function App() {
         ${vista === "ramas" && html`<${VistaRamas} ...${comun} abierta=${abierta} setAbierta=${setAbierta} preparar=${preparar} setVista=${setVista} />`}
         ${vista === "proyectos" && html`<${VistaProyectos} estado=${estado} jira=${jiraDatos} ir=${ir} preparar=${preparar} recargarJira=${cargarJira} aviso=${aviso} />`}
         ${vista === "proyecto" && html`<${VistaProyecto} key=${ruta.feature} feature=${ruta.feature} estado=${estado} jira=${jiraDatos} ir=${ir} volver=${volver}
-          preparar=${preparar} setF=${setFiltros} f=${filtros} setAbierta=${setAbierta} />`}
+          preparar=${preparar} setF=${setFiltros} f=${filtros} setAbierta=${setAbierta} aviso=${aviso} />`}
         ${vista === "actividad" && html`<${VistaActividad} ...${comun} setAbierta=${setAbierta} />`}
         ${vista === "commits" && html`<${VistaCommits} ...${comun} />`}
         ${vista === "dps" && html`<${VistaDPs} ...${comun} aviso=${aviso} />`}

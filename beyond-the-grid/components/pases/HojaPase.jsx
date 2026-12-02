@@ -827,7 +827,7 @@ export default function HojaPase() {
               {vista === "paquete" && <button type="button" className="mini-btn" onClick={() => setDlg({ t: "sis", texto: "" })}>{ic("add", 13)}Paso de sistema</button>}
               <button type="button" className="mini-btn" onClick={() => setDlg({ t: "dp", subida: subidas[0] || "", cod: "", enc: "" })}>{ic("add", 13)}Nuevo DP</button>
               <button type="button" className="mini-btn" onClick={() => setDlg({ t: "proy", nombre: "", feature: "", cliente: "" })}>{ic("add", 13)}Proyecto</button>
-              <button type="button" className="mini-btn" onClick={() => setDlg({ t: "rdr", carga: "cargando", grupos: [], lista: [], cod: "" })} title="Los DPs y el pase que se preparan en RDR Coding (la app de la VDI)">{ic("add", 13)}Traer de RDR Coding</button>
+              <button type="button" className="mini-btn" onClick={() => setDlg({ t: "rdr", grupos: [], errores: [] })} title="Los ficheros que se descargan en RDR Coding (la app de la VDI): DPs, componentes de un proyecto o el pase">{ic("add", 13)}Importar DPs</button>
               <button type="button" className="btn" onClick={() => abrirPegar()}>{ic("copy", 16)}Pegar desde Excel <span className="kbd">Ctrl V</span></button>
             </>
           )}
@@ -892,7 +892,7 @@ export default function HojaPase() {
             </div>
           )}
           {dlg && (
-            <Dialogo dlg={dlg} setDlg={setDlg} E={E} m={m} tipos={tipos} subidas={subidas} nc={nc} marcadas={marcadas} rdr={actions.rdrCoding}
+            <Dialogo dlg={dlg} setDlg={setDlg} E={E} m={m} tipos={tipos} subidas={subidas} nc={nc} marcadas={marcadas}
               onRdr={async (grupos) => {
                 setDlg(null);
                 const destinoDe = (g) => (g.destino === "__nuevo" ? g.nuevoNombre.trim() : g.destino);
@@ -1026,7 +1026,7 @@ function EdicionCerrada({ onTerminar, onSalir }) {
 }
 
 /* ── Diálogos ── */
-function Dialogo({ dlg, setDlg, E, m, tipos, subidas, nc, marcadas, rdr, onRdr, onPegar, onNuevoDp, onSis, onProyecto, onQuitarProy, onStreet }) {
+function Dialogo({ dlg, setDlg, E, m, tipos, subidas, nc, marcadas, onRdr, onPegar, onNuevoDp, onSis, onProyecto, onQuitarProy, onStreet }) {
   const caja = useRef(null);
   const origen = useRef(typeof document !== "undefined" ? document.activeElement : null);
   useEffect(() => {
@@ -1049,7 +1049,7 @@ function Dialogo({ dlg, setDlg, E, m, tipos, subidas, nc, marcadas, rdr, onRdr, 
     <div className="pie"><button type="button" className="btn btn-t" onClick={cancel}>Cancelar</button><button type="button" className="btn" disabled={!ok} onClick={onOk}>{txt}</button></div>
   );
   let cuerpo = null, ancho = 560;
-  if (dlg.t === "rdr") { cuerpo = <DlgRdr d={dlg} set={set} setDlg={setDlg} E={E} m={m} tipos={tipos} subidas={subidas} rdr={rdr} onRdr={onRdr} cerrar={cerrar} />; ancho = 980; }
+  if (dlg.t === "rdr") { cuerpo = <DlgRdr d={dlg} set={set} setDlg={setDlg} E={E} m={m} tipos={tipos} subidas={subidas} onRdr={onRdr} cerrar={cerrar} />; ancho = 980; }
   if (dlg.t === "pegar") { cuerpo = <DlgPegar d={dlg} set={set} E={E} m={m} tipos={tipos} onPegar={onPegar} cerrar={cerrar} />; ancho = 980; }
   if (dlg.t === "dp") {
     const sc = (E.schemaPorSubida || {})[dlg.subida] || "";
@@ -1129,9 +1129,15 @@ function Dialogo({ dlg, setDlg, E, m, tipos, subidas, nc, marcadas, rdr, onRdr, 
   );
 }
 
-/* ── Traer de RDR Coding: el pase que se preparó en la app de la VDI para esta
-   fecha y DPs concretos por su código (rd-s-nfq/pases-datos, vía el backend). ── */
-function DlgRdr({ d, set, setDlg, E, m, tipos, subidas, rdr, onRdr, cerrar }) {
+/* ── Importar DPs: los ficheros que se descargan en RDR Coding (la app de la VDI). La app no se conecta a
+   nada de fuera: la persona descarga el fichero allí y lo trae aquí. Cada fichero (formato rdr-coding/web-1)
+   lleva grupos (un DP, los componentes de un proyecto o los proyectos del pase) con SOLO nombre, tipo,
+   subida y DP de cada componente. ── */
+const FORMATO_RDR = "rdr-coding/web-1";
+const txtR = (v, n = 200) => String(v ?? "").trim().slice(0, n);
+
+function DlgRdr({ d, set, setDlg, E, m, tipos, subidas, onRdr, cerrar }) {
+  const [encima, setEncima] = useState(false);
   const yaEn = (nom, cod) => m.comps.find((x) => sinTilde(x.nombre) === sinTilde(nom) && x.cod === cod);
   const subidaPara = (c, cod) => {
     const enPase = m.dps.find((x) => x.cod === cod)?.subida;
@@ -1147,38 +1153,49 @@ function DlgRdr({ d, set, setDlg, E, m, tipos, subidas, rdr, onRdr, cerrar }) {
     const cs = comps.map((c, i) => {
       const cod = normCod(c.cod);
       const ya = yaEn(c.nom, cod);
-      return { k: i, nom: c.nom, cod, tipo: tipoPara(c), subida: subidaPara(c, cod), resp: c.resp || "", repo: c.repo || "", ya: !!ya, on: !ya };
+      return { k: i, nom: c.nom, cod, tipo: tipoPara(c), subida: subidaPara(c, cod), resp: c.resp || "", ya: !!ya, on: !ya };
     });
     return { id, titulo, sub, feature: f, destino: (porFeature || porNombre)?.nombre || "__nuevo", nuevoNombre: nombre || f, comps: cs };
   };
 
-  useEffect(() => {
-    let vivo = true;
-    Promise.all([rdr("rdrCodingPase", { fechaStr: E.fechaSeleccionada }), rdr("rdrCodingDps", {}).catch(() => ({ dps: [] }))])
-      .then(([pase, lista]) => {
-        if (!vivo) return;
-        if (pase && pase.configurado === false) return set({ carga: "sinConfigurar" });
-        const grupos = pase?.hay ? (pase.proyectos || []).map((p, i) => grupo("p" + i, p.nombre || p.feature || "Proyecto sin nombre", "", p.feature, p.nombre, p.componentes || [])) : [];
-        set({ carga: "ok", hayPase: !!pase?.hay, generado: pase?.generado || "", grupos, lista: lista?.dps || [] });
-      })
-      .catch((e) => vivo && set({ carga: "error", error: e.message }));
-    return () => { vivo = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const traerDp = async () => {
-    const cod = normCod(d.cod);
-    if (!cod) return;
-    if (d.grupos.some((g) => g.id === "d" + cod)) return set({ cod: "", errDp: `${cod} ya está en la lista.` });
-    set({ buscando: true, errDp: "" });
-    try {
-      const r = await rdr("rdrCodingDp", { cod });
-      if (!r?.dp) return set({ buscando: false, errDp: `RDR Coding no ha publicado ${cod} (o aún no lo ha compartido con la web).` });
-      const x = r.dp;
-      const sub = [x.repo ? x.repo.split("/").pop() : "", x.release ? "release " + x.release : ""].filter(Boolean).join(" · ");
-      const g = grupo("d" + x.cod, x.cod, sub, (x.features || [])[0] || "", "", x.componentes || []);
-      setDlg((dd) => ({ ...dd, buscando: false, cod: "", errDp: x.componentes?.length ? "" : `${x.cod} no instala ningún componente.`, grupos: [...dd.grupos, g] }));
-    } catch (e) { set({ buscando: false, errDp: e.message }); }
+  /* Lee los ficheros: solo se cogen los campos que usa la hoja (lo demás se ignora). */
+  const leer = async (files) => {
+    const nuevos = [], errores = [];
+    for (const file of [...(files || [])]) {
+      try {
+        if (file.size > 2 * 1024 * 1024) throw new Error("es demasiado grande");
+        const doc = JSON.parse(await file.text());
+        if (doc?.formato !== FORMATO_RDR || !Array.isArray(doc.grupos)) throw new Error("no es un fichero descargado de RDR Coding");
+        doc.grupos.forEach((g) => {
+          const comps = (Array.isArray(g.componentes) ? g.componentes : []).map((c) => ({
+            nom: txtR(c?.nom), tipo: txtR(c?.tipo, 80), subida: txtR(c?.subida, 80), cod: txtR(c?.cod, 80), resp: txtR(c?.resp, 120),
+          })).filter((c) => c.nom);
+          const cod = normCod(txtR(g.cod, 80));
+          const id = g.tipo === "dp" && cod ? "d" + cod : (g.tipo || "g") + ":" + txtR(g.feature, 60) + ":" + txtR(g.titulo);
+          const sub = g.tipo === "dp" ? [txtR(g.repo, 120), g.release ? "release " + txtR(g.release, 40) : ""].filter(Boolean).join(" · ")
+            : g.tipo === "proyecto" ? "componentes del proyecto" : doc.pase ? "pase del " + txtR(doc.pase, 10) : "";
+          nuevos.push(grupo(id, txtR(g.titulo) || cod || txtR(g.feature, 60) || "Sin título", sub, txtR(g.feature, 60), txtR(g.nombre), comps));
+        });
+      } catch (e) {
+        errores.push(`${file.name}: ${e instanceof SyntaxError ? "no es un JSON válido" : e.message}`);
+      }
+    }
+    setDlg((dd) => {
+      const vistos = new Set((dd.grupos || []).map((g) => g.id));
+      const rep = nuevos.filter((g) => vistos.has(g.id)).map((g) => `${g.titulo} ya estaba en la lista.`);
+      // Un componente que ya viene en otro fichero (p. ej. en el DP y en el proyecto) solo se marca la primera vez.
+      const visto = new Map();
+      (dd.grupos || []).forEach((g) => g.comps.forEach((c) => visto.set(sinTilde(c.nom) + "|" + c.cod, g.titulo)));
+      const anadir = nuevos.filter((g) => !vistos.has(g.id)).map((g) => ({
+        ...g, comps: g.comps.map((c) => {
+          const k = sinTilde(c.nom) + "|" + c.cod;
+          if (visto.has(k) && !c.ya) return { ...c, on: false, dup: visto.get(k) };
+          visto.set(k, g.titulo);
+          return c;
+        }),
+      }));
+      return { ...dd, errores: [...errores, ...rep], grupos: [...(dd.grupos || []), ...anadir] };
+    });
   };
 
   const cambiarG = (id, patch) => setDlg((dd) => ({ ...dd, grupos: dd.grupos.map((g) => (g.id === id ? { ...g, ...patch } : g)) }));
@@ -1191,27 +1208,19 @@ function DlgRdr({ d, set, setDlg, E, m, tipos, subidas, rdr, onRdr, cerrar }) {
   const malCod = elegidos.filter((c) => c.subida && !cumpleSchema(c.cod, schemaDe(E, c.subida)));
   const sinNombre = grupos.filter((g) => g.destino === "__nuevo" && g.comps.some((c) => c.on) && !g.nuevoNombre.trim());
   const ok = elegidos.length > 0 && !sinTipo.length && !malCod.length && !sinNombre.length;
-  const enLista = new Set(grupos.map((g) => g.id));
-  const sugeridos = (d.lista || []).filter((x) => !enLista.has("d" + x.cod));
 
   return (
     <>
-      <div className="dlg-cab"><h2 id="dlg-t">Traer de RDR Coding</h2><button type="button" className="btn btn-t" onClick={cerrar} aria-label="Cerrar"><IconoBBVA nombre="close" size={16} /></button></div>
-      <p className="nota">Los DPs que RDR Coding (la app de la VDI) comparte con la web: solo el código del DP y los nombres, tipos y subidas de sus componentes. Elige qué entra en el pase del <b>{E.fechaSeleccionada}</b> y en qué proyecto.</p>
-      {d.carga === "cargando" && <p className="nota" role="status">Leyendo pases-datos…</p>}
-      {d.carga === "error" && <p className="aviso" role="alert">No se pudo leer de RDR Coding: {d.error}</p>}
-      {d.carga === "sinConfigurar" && <p className="aviso" role="alert">Falta conectar el backend con pases-datos: añade la propiedad <b>PASES_DATOS_TOKEN</b> al Apps Script (token de rd-s-nfq/pases-datos con permiso Contents: Read-only).</p>}
-      {d.carga === "ok" && (
+      <div className="dlg-cab"><h2 id="dlg-t">Importar DPs</h2><button type="button" className="btn btn-t" onClick={cerrar} aria-label="Cerrar"><IconoBBVA nombre="close" size={16} /></button></div>
+      <p className="nota">Trae los ficheros que se descargan en RDR Coding (la app de la VDI): un DP, los componentes de un proyecto o el pase preparado. Solo llevan el DP y el nombre, tipo y subida de cada componente. Elige qué entra en el pase del <b>{E.fechaSeleccionada}</b> y en qué proyecto.</p>
+      <label className={"soltar" + (encima ? " encima" : "")} onDragOver={(e) => { e.preventDefault(); setEncima(true); }} onDragLeave={() => setEncima(false)}
+        onDrop={(e) => { e.preventDefault(); setEncima(false); leer(e.dataTransfer.files); }}>
+        <input type="file" accept=".json,application/json" multiple data-foco className="sr" onChange={(e) => { leer(e.target.files); e.target.value = ""; }} />
+        {ic("add", 16)}<span><b>Elige los ficheros</b> o arrástralos aquí <span className="mini">(.json de la carpeta Descargas)</span></span>
+      </label>
+      {(d.errores || []).map((x) => <p key={x} className="aviso" role="alert">{x}</p>)}
+      {grupos.length > 0 && (
         <>
-          <p className="nota">{d.hayPase ? <>En RDR Coding hay un pase preparado para esta fecha{d.generado ? ` (${d.generado.slice(0, 16).replace("T", " ")})` : ""}: abajo sus proyectos.</> : "En RDR Coding no hay un pase preparado para esta fecha. Puedes traer DPs concretos por su código."}</p>
-          <div className="dos" style={{ alignItems: "end" }}>
-            <label className="campo"><span>Añadir un DP concreto</span>
-              <input className="inp" data-foco list="rdr-dps" value={d.cod} placeholder="DP-KYTL-…" onChange={(e) => set({ cod: e.target.value, errDp: "" })} onKeyDown={(e) => e.key === "Enter" && traerDp()} />
-            </label>
-            <div><button type="button" className="btn" disabled={!normCod(d.cod) || d.buscando} onClick={traerDp}>{d.buscando ? "Buscando…" : "Traer el DP"}</button></div>
-          </div>
-          <datalist id="rdr-dps">{sugeridos.slice(0, 400).map((x) => <option key={x.repo + x.cod} value={x.cod}>{x.repo.split("/").pop()}</option>)}</datalist>
-          {d.errDp && <p className="aviso" role="alert">{d.errDp}</p>}
           {grupos.map((g) => (
             <section key={g.id} className="rdr-g" aria-label={g.titulo}>
               <div className="rdr-cab">
@@ -1238,7 +1247,7 @@ function DlgRdr({ d, set, setDlg, E, m, tipos, subidas, rdr, onRdr, cerrar }) {
                           <td>{c.on && !c.subida ? (
                             <span className="sel-c"><select className="celda" value="" onChange={(e) => cambiarC(g.id, c.k, { subida: e.target.value })} aria-label={`Subida de ${c.nom}`}><option value="">Elige…</option>{subidas.map((x) => <option key={x}>{x}</option>)}</select><IconoBBVA nombre="fold" size={11} /></span>
                           ) : c.subida || "—"}</td>
-                          <td className="mini">{c.ya ? "Ya está en el pase" : c.on && c.subida && !cumpleSchema(c.cod, schemaDe(E, c.subida)) ? <span className="dud">código fuera del schema</span> : ""}</td>
+                          <td className="mini">{c.ya ? "Ya está en el pase" : c.dup && !c.on ? `También en ${c.dup}` : c.on && c.subida && !cumpleSchema(c.cod, schemaDe(E, c.subida)) ? <span className="dud">código fuera del schema</span> : ""}</td>
                         </tr>
                       ))}
                     </tbody>

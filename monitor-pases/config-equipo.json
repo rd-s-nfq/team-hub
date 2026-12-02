@@ -10,13 +10,6 @@
   "patronDP": "DP-KYTL-[A-Z0-9_-]+",
   "patronRelease": "^release/v?(?P<version>\\d+(?:\\.\\d+)+)"
  },
- "nfq": {
-  "host": "github.com",
-  "rama": "main",
-  "carpeta": "pases",
-  "repo": "rd-s-nfq/pases-datos",
-  "publicarDPs": true
- },
  "proyectos": {},
  "reglas": [
   {

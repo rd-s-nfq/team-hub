@@ -1097,7 +1097,6 @@ export default function PasesRoute() {
       comenzarPase, responderEncuesta, cancelarSubida, activarEmergencia,
       addProyecto, delProyecto, delProyectoDirecto, addCompVacio, delComp, saveComp,
       editarLote, agregarComps, eliminarComps,
-      rdrCoding: (accion, payload) => call(accion, payload),
       updOkProy, programarSaveIdTraspaso, updCorreoAns, setCheckPre,
       chkOrden, updSomEjecucion, chkMerge, chkMergeUnidad, chkProbado,
       notificarModificacion,

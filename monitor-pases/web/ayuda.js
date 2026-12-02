@@ -41,7 +41,6 @@ function avisos(estado, jira) {
   if (s.estado === "pausada") out.push(["sincronizacion", "La sincronización está en pausa por la cuota de GitHub y sigue sola. Así funciona."]);
   else if (s.primeraCarga && s.enCurso) out.push(["inicio", "Está haciendo la primera carga: puedes usar la app mientras tanto."]);
   if (ses.bbva && ses.bbva.estado !== "iniciada") out.push(["inicio", "Falta iniciar sesión en GitHub BBVA."]);
-  if (ses.nfq && ses.nfq.estado !== "iniciada") out.push(["inicio", "Sin GitHub NFQ no se publican los DPs ni los pases."]);
   if (jira?.url && (jira.sesion || ses.jira)?.estado !== "iniciada") out.push(["jira", "Jira no está conectado: así se entra, paso a paso."]);
   if (s.estado === "error") out.push(["problemas", "La última sincronización falló: mira Problemas frecuentes."]);
   return out;

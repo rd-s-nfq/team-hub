@@ -165,7 +165,7 @@ def main():
     if not srv:
         raise SystemExit("No hay ningún puerto libre entre %d y %d." % (puerto, puerto + 14))
     # Sesión guardada en Git (si la hay): sin abrir ventanas. Si no, la página pide iniciarla.
-    for quien in ("bbva", "nfq"):
+    for quien in ("bbva",):
         ses.iniciar_en_segundo_plano(quien, interactiva=False, despues=app.tras_iniciar)
     import threading
     threading.Thread(target=lambda: app.jira.iniciar_guardada() and app.jira.sincronizar(), name="jira", daemon=True).start()

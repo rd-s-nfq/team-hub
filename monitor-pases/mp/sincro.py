@@ -105,7 +105,7 @@ class Monitor:
         self._cerrojo = threading.RLock()
         self._despertar = threading.Event()
         self._en_curso = False
-        self.despues_de_sincronizar = None  # p. ej. publicar los DPs nuevos en pases-datos
+        self.despues_de_sincronizar = None  # p. ej. leer Jira con lo nuevo de GitHub
         self._descriptores = {}  # blob -> {entradas, error} (también en disco: descriptores/)
 
     def _anotar(self, texto):
@@ -1035,11 +1035,6 @@ class Monitor:
             propios = {f["ruta"] for f in ficheros_reales(i)}
             i["soloProduccion"] = dict(i["soloProduccion"], enComun=sorted(propios & set(i["soloProduccion"].get("ficheros") or []))[:100])
         return i
-
-    def marcar_publicado(self, clave, info):
-        with self._cerrojo:
-            if clave in self.dps_info:
-                self.dps_info[clave]["publicado"] = info
 
     # ── feature de cada rama ────────────────────────────────────────────────
     def _resolver_feature(self, r):

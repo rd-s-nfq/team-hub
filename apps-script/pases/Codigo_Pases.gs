@@ -152,17 +152,6 @@ function doPostPases(e) {
         resultado = obtenerDatosDashboard(ctx, payload.fecha);
         break;
 
-      // ── RDR Coding (rd-s-nfq/pases-datos, ver RdrCoding_Pases.gs) ──
-      case "rdrCodingPase":
-        resultado = rdrCodingPase(payload.fechaStr);
-        break;
-      case "rdrCodingDps":
-        resultado = rdrCodingDps();
-        break;
-      case "rdrCodingDp":
-        resultado = rdrCodingDp(payload.cod);
-        break;
-
       // ── Mutaciones estructurales (devuelven dashboard fresco) ──
       case "guardarNuevoProyecto":
         guardarNuevoProyecto(ctx, payload.fechaStr, payload.nombre, payload.feature, payload.respBBVA);
