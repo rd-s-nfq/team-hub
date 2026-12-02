@@ -56,10 +56,10 @@
 
 var G_CONFIG = {
   TZ: 'Europe/Madrid',
-  WEB_URL_MIEMBRO: 'https://rdr-nfq.github.io/team-hub/guardias/',
-  WEB_URL_GESTION: 'https://rdr-nfq.github.io/team-hub/guardias-gestion/',
+  WEB_URL_MIEMBRO: 'https://rd-s-nfq.github.io/team-hub/guardias/',
+  WEB_URL_GESTION: 'https://rd-s-nfq.github.io/team-hub/guardias-gestion/',
   REMITE: 'Guardias RDR',
-  EQUIPO_JSON_URL: 'https://raw.githubusercontent.com/rdr-nfq/team-hub/main/beyond-the-grid/public/equipo/equipo.json',
+  EQUIPO_JSON_URL: 'https://raw.githubusercontent.com/rd-s-nfq/team-hub/main/beyond-the-grid/public/equipo/equipo.json',
   IMPORTES_RAPIDOS: [30, 70, 120, 240]
 };
 

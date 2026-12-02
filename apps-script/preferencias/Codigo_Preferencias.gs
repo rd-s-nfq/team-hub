@@ -13,7 +13,7 @@
      POST { action:'guardar', email, tema:'light'|'dark' } -> { tema }
    =========================================================================== */
 
-const PREF_EQUIPO_URL = 'https://raw.githubusercontent.com/rdr-nfq/team-hub/main/beyond-the-grid/public/equipo/equipo.json';
+const PREF_EQUIPO_URL = 'https://raw.githubusercontent.com/rd-s-nfq/team-hub/main/beyond-the-grid/public/equipo/equipo.json';
 const PREF_TEMAS = ['light', 'dark'];
 
 function doGetPreferencias(e) { return _servirPreferencias((e && e.parameter) || {}); }

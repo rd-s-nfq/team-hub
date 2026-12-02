@@ -273,7 +273,7 @@ class TestConGitHubSimulado(unittest.TestCase):
         cfg = Config()
         c = demo.config_demo(puerto, url_jira)
         c["bbva"]["token"] = "demo"
-        c["nfq"] = {"api": "http://127.0.0.1:%d" % puerto, "repo": "rdr-nfq/pases-datos", "token": "demo", "rama": "main", "carpeta": "pases"}
+        c["nfq"] = {"api": "http://127.0.0.1:%d" % puerto, "repo": "rd-s-nfq/pases-datos", "token": "demo", "rama": "main", "carpeta": "pases"}
         cfg.actualizar(c)
         cls.cfg, cls.mon = cfg, Monitor(cfg)
         cls.mon.sincronizar()
@@ -337,6 +337,23 @@ class TestConGitHubSimulado(unittest.TestCase):
             self.assertEqual(mon.sincro["repos"][0], len(self.mon.repos))
         finally:
             self.datos.sin_propiedades = False
+            os.environ["MONITOR_PASES_DIR"] = antes_env
+            shutil.rmtree(dir_, ignore_errors=True)
+
+    def test_repo_nfq_guardado_con_la_organizacion_antigua(self):
+        """rdr-nfq pasó a rd-s-nfq: un config.json con el repo antiguo publica en el nuevo."""
+        from mp.config import Config
+        dir_ = tempfile.mkdtemp(prefix="mp-org-")
+        antes_env = os.environ["MONITOR_PASES_DIR"]
+        os.environ["MONITOR_PASES_DIR"] = dir_
+        try:
+            with open(os.path.join(dir_, "config.json"), "w", encoding="utf-8") as f:
+                json.dump({"nfq": {"repo": "rdr-nfq/pases-datos"}}, f)
+            self.assertEqual(Config().get()["nfq"]["repo"], "rd-s-nfq/pases-datos")
+            with open(os.path.join(dir_, "config.json"), "w", encoding="utf-8") as f:
+                json.dump({"nfq": {"repo": "rdr-nfq/otro"}}, f)
+            self.assertEqual(Config().get()["nfq"]["repo"], "rd-s-nfq/otro")
+        finally:
             os.environ["MONITOR_PASES_DIR"] = antes_env
             shutil.rmtree(dir_, ignore_errors=True)
 
@@ -719,7 +736,7 @@ class TestConGitHubSimulado(unittest.TestCase):
         r1 = self.app.rutas("POST", "/api/pase/subir", {}, {"fecha": "2026-12-05"})
         r2 = self.app.rutas("POST", "/api/pase/subir", {}, {"fecha": "2026-12-05"})  # actualiza (con sha)
         self.assertIn("pases/pase-2026-12-05.json", r2["fichero"])
-        subido = json.loads(self.datos.contenidos[("rdr-nfq/pases-datos", "pases/pase-2026-12-05.json")]["texto"])
+        subido = json.loads(self.datos.contenidos[("rd-s-nfq/pases-datos", "pases/pase-2026-12-05.json")]["texto"])
         self.assertEqual(subido["formato"], "monitor-pases/1")
         self.assertNotIn("ficheros", json.dumps(subido))
         self.assertTrue(r1["commit"])

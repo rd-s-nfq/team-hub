@@ -118,9 +118,9 @@
 
 const V_CONFIG = {
   EXCEL_ID: '1yCexnLp49FBu9f-g1Gf5glfz2UEFc4u_d0hzBgTnTmA', // «Vacaciones RDR» (el real)
-  EQUIPO_JSON_URL: 'https://raw.githubusercontent.com/rdr-nfq/team-hub/main/beyond-the-grid/public/equipo/equipo.json',
-  WEB_URL: 'https://rdr-nfq.github.io/team-hub/vacaciones/',
-  GESTION_URL: 'https://rdr-nfq.github.io/team-hub/vacaciones-gestion/',
+  EQUIPO_JSON_URL: 'https://raw.githubusercontent.com/rd-s-nfq/team-hub/main/beyond-the-grid/public/equipo/equipo.json',
+  WEB_URL: 'https://rd-s-nfq.github.io/team-hub/vacaciones/',
+  GESTION_URL: 'https://rd-s-nfq.github.io/team-hub/vacaciones-gestion/',
   // Calendario compartido donde se crea un evento al aprobar (vacío = no se crea).
   CALENDARIO_ID: 'c_7f897d2240e831b1b87e40c7018e7c9d300b59f1b57146aade363d870536c314@group.calendar.google.com',
   REMITE: 'Vacaciones RDR',

@@ -1,4 +1,4 @@
-"""Publica cada DP nuevo en el repositorio de NFQ (rdr-nfq/pases-datos):
+"""Publica cada DP nuevo en el repositorio de NFQ (rd-s-nfq/pases-datos):
 dps/<repositorio>/<DP>.json con release, features y componentes. Sin código
 ni rutas de ficheros: solo lo que usa la web (ver el README de pases-datos).
 """

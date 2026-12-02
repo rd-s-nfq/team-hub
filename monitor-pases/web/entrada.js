@@ -7,7 +7,7 @@ import { ConectarJira } from "./jira.js";
 const NOMBRE = { bbva: "GitHub BBVA", nfq: "GitHub NFQ" };
 const PARA = {
   bbva: "Para leer los repositorios, los commits, las Actions y los DPs.",
-  nfq: "Opcional. Solo para compartir los DPs y los pases con la web del equipo (rdr-nfq/pases-datos).",
+  nfq: "Opcional. Solo para compartir los DPs y los pases con la web del equipo (rd-s-nfq/pases-datos).",
 };
 
 export function FilaSesion({ quien, s, host, onIniciar, onCerrar, paso, etiqueta }) {

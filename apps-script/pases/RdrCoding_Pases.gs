@@ -1,9 +1,9 @@
 /* ╔══════════════════════════════════════════════════════════════════════════╗
-   ║  RdrCoding_Pases.gs · Pases Calendados ← RDR Coding (rdr-nfq/pases-datos) ║
+   ║  RdrCoding_Pases.gs · Pases Calendados ← RDR Coding (rd-s-nfq/pases-datos) ║
    ╚══════════════════════════════════════════════════════════════════════════╝
 
    RDR Coding (la app de la VDI, monitor-pases/) publica en el repositorio
-   privado rdr-nfq/pases-datos solo DPs, releases, features y nombres de
+   privado rd-s-nfq/pases-datos solo DPs, releases, features y nombres de
    componentes (nunca código):
      dps/<repositorio>/<DP>.json     un fichero por DP
      pases/pase-AAAA-MM-DD.json      el pase preparado en la app para esa fecha
@@ -12,7 +12,7 @@
    puede ir en el navegador) y los mete en la hoja con agregarComponentes.
 
    Propiedad del script (obligatoria para esta parte):
-     PASES_DATOS_TOKEN = token fine-grained de GitHub, propietario rdr-nfq,
+     PASES_DATOS_TOKEN = token fine-grained de GitHub, propietario rd-s-nfq,
                          SOLO el repositorio pases-datos, permiso
                          Contents: Read-only.
 
@@ -24,7 +24,7 @@
    el repositorio/release de cada DP.
 */
 
-const RDRC_REPO = "rdr-nfq/pases-datos";
+const RDRC_REPO = "rd-s-nfq/pases-datos";
 const RDRC_RAMA = "main";
 const RDRC_CACHE_ARBOL = "rdrc:arbol";
 
@@ -45,7 +45,7 @@ function _rdrcGet(ruta, crudo) {
   });
   const codigo = r.getResponseCode();
   if (codigo === 401 || codigo === 403) {
-    throw new Error("GitHub no deja leer pases-datos (" + codigo + "): revisa la propiedad PASES_DATOS_TOKEN del Apps Script (token de rdr-nfq/pases-datos, Contents: Read-only).");
+    throw new Error("GitHub no deja leer pases-datos (" + codigo + "): revisa la propiedad PASES_DATOS_TOKEN del Apps Script (token de rd-s-nfq/pases-datos, Contents: Read-only).");
   }
   return { codigo: codigo, texto: r.getContentText() };
 }

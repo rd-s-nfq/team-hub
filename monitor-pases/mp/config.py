@@ -50,7 +50,7 @@ POR_DEFECTO = {
         "ca": "",
         "transporte": "python",
     },
-    "nfq": {"host": "github.com", "api": "", "repo": "rdr-nfq/pases-datos", "rama": "main", "carpeta": "pases", "token": "",
+    "nfq": {"host": "github.com", "api": "", "repo": "rd-s-nfq/pases-datos", "rama": "main", "carpeta": "pases", "token": "",
             "proxy": "", "ca": "", "transporte": "python", "usuario": "", "publicarDPs": True},
     "jira": {"url": "", "token": "", "proyectoReleases": "CIBRDR", "campoFeature": "", "campoTechVersion": "", "proxy": "", "ca": "", "navegador": "",
              "proyectoProyectos": "", "tiposProyecto": "Feature, Task", "estadoFin": "Deployed, Discarded"},
@@ -149,6 +149,13 @@ class Config:
         self.equipo = leer_json(recurso("config-equipo.json"), {}) or {}
         self.base = _mezclar(POR_DEFECTO, self.equipo)
         self.propia = leer_json(self.ruta, {}) or {}
+        # La organización de GitHub NFQ pasó de rdr-nfq a rd-s-nfq: quien tuviera
+        # el repo antiguo guardado a mano sigue publicando en el nuevo.
+        repo = (self.propia.get("nfq") or {}).get("repo")
+        if isinstance(repo, str) and repo.startswith("rdr-nfq/"):
+            self.propia["nfq"]["repo"] = "rd-s-nfq/" + repo[len("rdr-nfq/"):]
+            if self.propia["nfq"]["repo"] == self.base["nfq"].get("repo"):
+                del self.propia["nfq"]["repo"]
         self.datos = _mezclar(self.base, self.propia)
         self.sesiones = None  # lo pone la app (mp.sesion.Sesiones)
 

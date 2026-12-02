@@ -23,7 +23,7 @@ El RDR Coding es una app para la **VDI de BBVA**. Junta en un solo sitio lo que 
 Al abrirla comprueba si ya tienes las sesiones y, si están, entra sola. Si falta alguna, pulsa **Conectar todo**: abre una tras otra las ventanas de inicio de sesión que falten y solo tienes que entrar como siempre en cada una.
 1. **GitHub BBVA** (obligatoria): repositorios, commits, Actions y DPs. Se abre la ventana de GitHub; si ya tienes sesión en Git, entra sola.
 2. **Jira** (obligatoria): proyectos, historias, SDATOOL y releases. Se abre Jira en Chrome (o Edge) y entras con tu usuario de BBVA (ver *Jira*).
-La de **GitHub NFQ** no se pide al entrar: solo sirve para compartir con la web del equipo los DPs, los pases y qué proyectos son de NFQ (en `rdr-nfq/pases-datos`). Si Git ya la tiene, se conecta sola; si no, está en *Ajustes → Sesiones*.
+La de **GitHub NFQ** no se pide al entrar: solo sirve para compartir con la web del equipo los DPs, los pases y qué proyectos son de NFQ (en `rd-s-nfq/pases-datos`). Si Git ya la tiene, se conecta sola; si no, está en *Ajustes → Sesiones*.
 
 Sin GitHub BBVA y Jira no se puede entrar. Solo se piden la primera vez: GitHub lo guarda Git (almacén de credenciales de Windows) y Jira, el perfil del navegador de la app. Si dentro de la app se pierde la sesión de Jira, arriba sale **Conectar Jira**: un clic y vuelve a entrar.
 
@@ -230,7 +230,7 @@ Prepara el `.json` del pase.
 2. La app propone los componentes de las ramas pendientes de producción, con su DP, tipo y subida.
 3. Revisa y ajusta: quita componentes, cambia nombres, añade alguno a mano.
 4. **Añadir DP**: escribe el código de un DP concreto (DP-KYTL-…) en la cabecera del proyecto y entran sus componentes (los que instala según su package descriptor), con ese DP. Sirve para DPs que no salen solos de las ramas del proyecto.
-5. **Guardar** lo deja en tu equipo; **Guardar y compartir con la web** lo manda a `rdr-nfq/pases-datos`. Antes ves exactamente lo que sale.
+5. **Guardar** lo deja en tu equipo; **Guardar y compartir con la web** lo manda a `rd-s-nfq/pases-datos`. Antes ves exactamente lo que sale.
 6. En la web, en **Pases Calendados → Traer de RDR Coding**, ese pase aparece para la misma fecha: eliges qué componentes entran y en qué proyecto. Desde ahí también se puede traer cualquier DP que la app haya compartido, por su código.
 
 ## Ajustes {#ajustes}
@@ -327,7 +327,7 @@ Escribe un trozo del nombre de un repositorio, una rama, una release, un proyect
 
 - La app solo escucha en tu propio equipo (`127.0.0.1`) y cada llamada lleva una clave de sesión.
 - Los tokens y contraseñas los guarda Git (almacén de credenciales de Windows); la sesión de Jira vive en el perfil de Chrome (o Edge) de la app, cifrada por el propio navegador. La app no escribe secretos en disco.
-- **Solo sale de la VDI** lo que se publica en `rdr-nfq/pases-datos`:
+- **Solo sale de la VDI** lo que se publica en `rd-s-nfq/pases-datos`:
   - los DPs: release, features y nombres de componentes, nunca código;
   - los pases que subes tú;
   - los diagnósticos de Jira y del package descriptor, si los envías tú tras revisarlos (solo formas y cifras, sin contenido).

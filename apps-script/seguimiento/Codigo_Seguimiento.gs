@@ -75,7 +75,7 @@
 
 var S_CONFIG = {
   CARPETA_RAIZ_ID: '15ZGCSuSX4O3IBF-DjdqFVx1CZ2JKGGbZ',
-  EQUIPO_JSON_URL: 'https://raw.githubusercontent.com/rdr-nfq/team-hub/main/beyond-the-grid/public/equipo/equipo.json',
+  EQUIPO_JSON_URL: 'https://raw.githubusercontent.com/rd-s-nfq/team-hub/main/beyond-the-grid/public/equipo/equipo.json',
   MIME_PPTX: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   MAX_BYTES: 40 * 1024 * 1024
 };

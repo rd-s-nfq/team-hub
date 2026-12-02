@@ -69,14 +69,14 @@
 
 var TR_CONFIG = {
   TZ: 'Europe/Madrid',
-  WEB_URL: 'https://rdr-nfq.github.io/team-hub/timereport/',
+  WEB_URL: 'https://rd-s-nfq.github.io/team-hub/timereport/',
   REMITE: 'Time Report RDR',
   // La carpeta raíz de evidencias NO va aquí: se lee de links.json
   // ("evidenciasDrive", fuente única de enlaces del hub). Solo como último
   // recurso se mira la propiedad del script EVIDENCIAS_FOLDER_ID.
   // Fuentes de datos del hub (URLs "raw" de GitHub: devuelven JSON plano).
-  EQUIPO_JSON_URL: 'https://raw.githubusercontent.com/rdr-nfq/team-hub/main/beyond-the-grid/public/equipo/equipo.json',
-  LINKS_JSON_URL: 'https://raw.githubusercontent.com/rdr-nfq/team-hub/main/beyond-the-grid/public/links/links.json',
+  EQUIPO_JSON_URL: 'https://raw.githubusercontent.com/rd-s-nfq/team-hub/main/beyond-the-grid/public/equipo/equipo.json',
+  LINKS_JSON_URL: 'https://raw.githubusercontent.com/rd-s-nfq/team-hub/main/beyond-the-grid/public/links/links.json',
   // Destinatario de la prueba del recordatorio (vacío = quien ejecuta).
   PRUEBA_TO: '',
   // Equipos que reciben los avisos de evidencias (por su equipo principal):

@@ -152,7 +152,7 @@ function doPostPases(e) {
         resultado = obtenerDatosDashboard(ctx, payload.fecha);
         break;
 
-      // ── RDR Coding (rdr-nfq/pases-datos, ver RdrCoding_Pases.gs) ──
+      // ── RDR Coding (rd-s-nfq/pases-datos, ver RdrCoding_Pases.gs) ──
       case "rdrCodingPase":
         resultado = rdrCodingPase(payload.fechaStr);
         break;

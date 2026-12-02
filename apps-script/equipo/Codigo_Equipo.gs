@@ -12,7 +12,7 @@
  *   1. script.google.com -> Nuevo proyecto -> pegar este fichero.
  *   2. Configuración del proyecto (⚙) -> Propiedades del script -> añadir:
  *        GITHUB_TOKEN  = token de GitHub con permiso de Contents:write SOLO
- *                        sobre rdr-nfq/team-hub (token "fine-grained").
+ *                        sobre rd-s-nfq/team-hub (token "fine-grained").
  *        CLAVE_EQUIPO  = clave que se pedirá en la web para poder guardar
  *                        (compártela solo con coordinación).
  *   3. Implementar -> Aplicación web (Ejecutar como YO, Cualquier persona).
@@ -26,7 +26,7 @@
  */
 
 var CONFIG_EQUIPO = {
-  REPO: 'rdr-nfq/team-hub',
+  REPO: 'rd-s-nfq/team-hub',
   RUTA: 'beyond-the-grid/public/equipo/equipo.json',
   BRANCH: 'main'
 };

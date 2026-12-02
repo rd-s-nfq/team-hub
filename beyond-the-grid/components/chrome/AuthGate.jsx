@@ -23,7 +23,7 @@ import { SOPORTE, mailtoSoporte } from "@/lib/soporte";
  *
  * IMPORTANTE: el origen de despliegue debe estar autorizado en Google Cloud
  * Console (Credenciales OAuth -> Orígenes JS). Añade:
- *   https://rdr-nfq.github.io   y   http://localhost:3000
+ *   https://rd-s-nfq.github.io   y   http://localhost:3000
  */
 const AUTH_KEY = "rdr_auth_email";
 const avisoInactivo = (e) =>
