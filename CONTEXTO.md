@@ -46,17 +46,14 @@ Trabajas con **Pablo** (NFQ), que gestiona el equipo **RDR-NFQ** en BBVA CIB (Re
   - `monitor-pases.yml`: empaqueta y publica RDR Coding si se toca `monitor-pases/`.
 - **GitHub solo por `gh api` (REST).** El MCP de GitHub ya no existe, y `gh pr` y `gh issue` no funcionan.
 
-### ⚠️ Cambio de organización (pendiente)
-El 2 de diciembre el repositorio pasó de **`rdr-nfq/team-hub`** a **`rd-s-nfq/team-hub`**. El push sigue funcionando por la redirección. Falta:
-1. **Actualizar a `rd-s-nfq` todas las referencias a `rdr-nfq`.** Están en unos 40 ficheros: búscalas con `grep -rn "rdr-nfq" --include=*.{js,jsx,gs,json,py,yml,mjs,md} .` sin `node_modules`, `out` ni `old`. Las importantes son:
-   - `beyond-the-grid/components/chrome/AuthGate.jsx`: orígenes `https://rdr-nfq.github.io`.
-   - `beyond-the-grid/next.config.mjs`.
-   - Apps Script: `raw.githubusercontent.com/rdr-nfq/team-hub/...` para `equipo.json` y `links.json`, `CONFIG_EQUIPO.REPO`, y `RDRC_REPO = "rdr-nfq/pases-datos"` en `pases/RdrCoding_Pases.gs`.
-   - RDR Coding: `config-equipo.json` (`nfq.repo`), `mp/config.py`, `mp/publicar.py`, los enlaces de descarga en `web/` y en los README, y `.github/workflows/monitor-pases.yml`.
-   - `CLAUDE.md` y `TRASPASO.md`.
-2. **Confirmar con Pablo si `pases-datos` también se ha movido** antes de cambiar sus rutas.
-3. **Google (lo hace Pablo):** en el cliente OAuth del inicio de sesión con Google de la web (client id en `AuthGate.jsx`), añadir el origen autorizado `https://rd-s-nfq.github.io`. GitHub Pages **no** redirige, así que sin esto nadie entra desde la URL nueva.
-4. Después de tocar los Apps Script, Pablo tiene que pegarlos y hacer **Nueva versión**.
+### Cambio de organización (hecho el 2 de diciembre)
+El repositorio y `pases-datos` pasaron de **`rdr-nfq`** a **`rd-s-nfq`** (`rd-s-nfq/team-hub` y `rd-s-nfq/pases-datos`). La web queda en **`https://rd-s-nfq.github.io/team-hub/`**. Se actualizaron todas las referencias en el commit `109304d`, desde otra conversación: web, Apps Script, RDR Coding, CLAUDE.md, TRASPASO.md y los README. Desde **RDR Coding 2.7.2**, un `config.json` personal que aún apunte a `rdr-nfq/...` se pasa solo a `rd-s-nfq/...` al arrancar.
+
+Lo que queda del cambio:
+- **Google (lo hace Pablo):** en el cliente OAuth del inicio de sesión con Google de la web (client id en `AuthGate.jsx`), añadir el origen autorizado `https://rd-s-nfq.github.io`. GitHub Pages no redirige la URL antigua.
+- **Apps Script:** pegar todos los `.gs` que cambió la migración y hacer **Nueva versión** (ver §6).
+- Una sesión cuyo repositorio sea `rdr-nfq/team-hub` no puede añadir `rd-s-nfq/team-hub`, porque los dos se llaman `team-hub`. Trabaja siempre en una sesión abierta con **`rd-s-nfq/team-hub`**.
+- Quedan menciones a `rdr-nfq` en `old/` y en la copia generada `monitor-pases/vscode/motor/`, que está en `.gitignore` y se regenera al empaquetar. Es normal.
 
 ---
 
@@ -140,19 +137,26 @@ El 2 de diciembre el repositorio pasó de **`rdr-nfq/team-hub`** a **`rd-s-nfq/t
   - `_comun/Correo.gs` envía todo con `_correoEnviar`, que filtra a quien tiene `sinCorreos: true` en `equipo.json` (`_hubConCorreo`, caché de 10 minutos; si no puede leer el JSON, no filtra).
   - Guardias también filtra.
   - Los avisos de Pases van a un buzón de grupo de BBVA (`desarrollos.nfq.rdr.group@bbva.com`), y ahí no se puede filtrar por persona.
-- **Ficheros tocados por última vez, que Pablo puede no haber pegado aún:**
+- **Ficheros que Pablo puede no haber pegado aún.** Desde el 30 de noviembre cambiaron:
   - `pases/RdrCoding_Pases.gs` (nuevo) y `pases/Codigo_Pases.gs`;
   - `_comun/Correo.gs` y `_comun/Hub.gs`;
   - `guardias/Codigo_Guardias.gs`;
   - `timereport/Codigo_TimeReport.gs`.
 
-  Pregúntale si ya están.
+  La migración a `rd-s-nfq` tocó además:
+  - `comidas/Comidas_Recordatorios.gs`;
+  - `equipo/Codigo_Equipo.gs`;
+  - `preferencias/Codigo_Preferencias.gs`;
+  - `seguimiento/Codigo_Seguimiento.gs`;
+  - `vacaciones/Codigo_Vacaciones.gs`.
+
+  Lo más seguro es pegar **todo** `apps-script/` y hacer una sola **Nueva versión**. Pregúntale si ya está hecho.
 
 ---
 
 ## 7. RDR Coding (`monitor-pases/`)
 
-Versión publicada: **2.7.1**. La release fija `monitor-pases` tiene tres ficheros:
+Versión: **2.7.2** (la de la migración a `rd-s-nfq`; comprueba en la release que se publicó). La release fija `monitor-pases` tiene tres ficheros:
 - `RDR-Coding-<versión>.vsix`, con la versión en el nombre;
 - `MonitorPases.vsix`, el mismo, para el enlace fijo;
 - `MonitorPases.exe`.
@@ -254,14 +258,12 @@ Hasta el 30 de noviembre la web no leía nada de `pases-datos`. Ahora:
 ## 10. Pendientes y preguntas abiertas
 
 **Le toca a Pablo:**
-1. Pegar en el Apps Script los ficheros de §6 y hacer **Nueva versión**.
-2. Crear la propiedad `PASES_DATOS_TOKEN`.
+1. Pegar en el Apps Script los ficheros de §6 (mejor todo `apps-script/`) y hacer **Nueva versión**.
+2. Crear la propiedad `PASES_DATOS_TOKEN`: token de `rd-s-nfq/pases-datos`, Contents Read-only.
 3. Añadir `https://rd-s-nfq.github.io` a los orígenes del cliente OAuth de Google de la web.
-4. Confirmar si `pases-datos` también se ha movido a `rd-s-nfq`.
 
-**Te toca a ti (en una sesión con `rd-s-nfq/team-hub`):**
-1. Comprobar que el último despliegue de la web pasó: el del correo de soporte, commit `e5549a0`.
-2. Migrar las referencias de `rdr-nfq` a `rd-s-nfq` (§2).
+**Te toca a ti:**
+1. Comprobar que el despliegue de la web y la release de RDR Coding 2.7.2 pasaron después de la migración: `gh api repos/rd-s-nfq/team-hub/actions/runs?per_page=5`.
 
 **Preguntas abiertas a Pablo (no bloquean):**
 - La clave exacta del número de paquete en `build.properties`. La app la detecta, pero no está confirmada.
@@ -274,7 +276,7 @@ Hasta el 30 de noviembre la web no leía nada de `pases-datos`. Ahora:
 
 ## 11. Historial reciente (lo último primero)
 
-- **2 dic** · Correo de soporte en el pie y en el acceso · Welcome pack: SCIs y caída de operación · RDR Coding 2.7.1 (proxy automático; Jira no se queda esperando) · Movimiento a `rd-s-nfq`.
+- **2 dic** · Migración a `rd-s-nfq` y RDR Coding 2.7.2 (otra conversación) · Traspaso en CONTEXTO.md · Correo de soporte en el pie y en el acceso · Welcome pack: SCIs y caída de operación · RDR Coding 2.7.1 (proxy automático; Jira no se queda esperando).
 - **1 dic** · Time Report: las evidencias se renombran al volver a Mi Time Report. En Market Abuse y Comms se quedaban sin renombrar porque nadie consultaba su estado.
 - **30 nov** · Pases Calendados ← RDR Coding · «Solo consulta» · «Sin correos» · RDR Coding 2.6.2 y 2.6.3 (producción = `main`; versión en el nombre del `.vsix`) · 2.7.0 (Añadir DP).
 - **29 nov** · RDR Coding 2.4–2.6.1: `build.properties` y paquete de GoldenSource, qué DP instala cada fichero, logo C1, panel que se abre al momento, repaso visual, GitHub NFQ en segundo plano y arreglo de Windows al desconectar Jira.
