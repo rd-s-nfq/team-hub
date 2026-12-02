@@ -302,7 +302,8 @@
       "equipoTR": "rdr",
       "track": "funcional",
       "coordinador": true,
-      "activo": true
+      "activo": true,
+      "sinCorreos": true
     },
     {
       "id": "",
