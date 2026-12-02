@@ -84,9 +84,9 @@ jobs:
           if ($existe) {
             gh release upload monitor-pases dist/MonitorPases.exe --clobber
             if ($LASTEXITCODE -ne 0) { throw "No se pudo subir el .exe" }
-            gh release edit monitor-pases --title "RDR Coding $env:VERSION" --notes "$notas"
+            gh release edit monitor-pases --title "RDR Coding $env:VERSION" --notes "$notas" --draft=false --latest
           } else {
-            gh release create monitor-pases dist/MonitorPases.exe --target $env:GITHUB_SHA --title "RDR Coding $env:VERSION" --notes "$notas" --latest=false
+            gh release create monitor-pases dist/MonitorPases.exe --target $env:GITHUB_SHA --title "RDR Coding $env:VERSION" --notes "$notas" --latest
           }
           if ($LASTEXITCODE -ne 0) { throw "No se pudo publicar la release" }
 
