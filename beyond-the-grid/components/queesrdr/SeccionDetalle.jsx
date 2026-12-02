@@ -161,20 +161,23 @@ const CADENA = [
 
 /* ─── SCIs ────────────────────────────────────────────────────── */
 
-const SCI_DEFINE = [
-  { t: "Tipo de instrucción", color: SCIS, d: <><strong className="text-sand">CONFIRMACIÓN</strong>: confirmación bilateral del trade con la contraparte (la más habitual).<br /><strong className="text-sand">NOTIFICACIÓN</strong>: aviso unilateral a un tercero (ej.: agente fiscal, depositario) para un tipo de trade concreto. A diferencia de CONFIRMACIÓN, lleva un campo <em>Notification Type</em> obligatorio.</> },
-  { t: "Productos cubiertos", color: PALETTE.serene, d: <>¿Para qué tipos de operación aplica? Una SCI puede cubrir <code className="rounded bg-white/10 px-1 text-[12px]">ALL</code> (todos los productos) o productos específicos. Ej.: «Esta SCI cubre todos los derivados OTC con esta contraparte.»</> },
-  { t: "Contacto destinatario", color: PALETTE.lime, d: <>La persona de la contraparte que recibe la confirmación. Los <strong className="text-sand">Contactos</strong> (<code className="rounded bg-white/10 px-1 text-[12px]">FT_T_CNTC</code>, ~198K registros) guardan nombre, email, fax, idioma y departamento. Cada medio (EMAIL / FAX) referencia su contacto activo.</> },
-  { t: "Medio de envío", color: PALETTE.canary, d: <>Canal real de transporte: EMAIL (70,8%), FAX (14,1%), SWIFT MT (8,1%), FX ALL (3,1%)… Los <em>identificadores de participante</em> (DTCC ID, IceLink ID, Bloomberg BIC) son códigos en plataformas externas, distintos del canal.</> },
-  { t: "Rol · Branch · Vigencia", color: "#B9D4EE", d: <>BBVA actúa como <strong className="text-sand">emisor</strong>, <strong className="text-sand">receptor</strong> o ambos. Cada SCI aplica a un branch BBVA concreto y tiene fechas de inicio/fin para planificar cambios.</> },
+// Anatomía de una SCI: una línea por campo (el detalle de tipo, contacto y medio va en la slide siguiente).
+const SCI_CAMPOS = [
+  { t: "Tipo", d: "Confirmación o notificación" },
+  { t: "Productos", d: <><code className="rounded bg-white/10 px-1 text-[12px]">ALL</code> o productos concretos</> },
+  { t: "Contacto", d: "Quién la recibe en la contraparte" },
+  { t: "Medio", d: "Email, fax, SWIFT MT, FX ALL…" },
+  { t: "Rol de BBVA", d: "Emisor, receptor o ambos" },
+  { t: "Branch y vigencia", d: "Branch BBVA · fecha de inicio y fin" },
 ];
 
-const CANALES_SCI = [
-  { t: "EMAIL", color: PALETTE.lime },
-  { t: "FAX", color: PALETTE.canary },
-  { t: "SWIFT MT", color: PALETTE.serene },
-  { t: "FX ALL", color: PALETTE.aqua },
-  { t: "MISYS / BBG / otros", color: "#B9D4EE" },
+// Medios de envío de las SCIs (peso sobre el total).
+const MEDIOS_SCI = [
+  { t: "Email", pct: 70.8, color: PALETTE.lime },
+  { t: "Fax", pct: 14.1, color: PALETTE.canary },
+  { t: "SWIFT MT", pct: 8.1, color: PALETTE.serene },
+  { t: "FX ALL", pct: 3.1, color: PALETTE.aqua },
+  { t: "Otros", pct: 3.9, color: ICE, sub: "Misys, Bloomberg…" },
 ];
 
 /* ─── Relaciones y diccionario ────────────────────────────────── */
@@ -434,79 +437,93 @@ export default function SeccionDetalle() {
 
       {/* ══ SCIs (slides 22–23) ═════════════════════════════════ */}
       <Slide id="detalle-10">
-        <BlockHeader color={SCIS} kicker="SCIS · 55.000 instrucciones activas" title="SCIs — instrucciones de confirmación de operaciones" />
+        <BlockHeader color={SCIS} kicker="SCIS · 55.000 instrucciones activas" title="SCIs — cómo se confirma lo pactado">
+          Tras pactar un trade, la contraparte recibe una <strong className="text-sand">confirmación</strong> con lo acordado.
+          La SCI (<em>Standard Confirmation Instruction</em>) dice cómo, a quién y para qué productos se envía.
+        </BlockHeader>
 
-        <Reveal className="mt-8 grid gap-6 lg:grid-cols-2">
-          <div>
-            <div className="space-y-4 text-[14px] leading-relaxed text-sand/80">
-              <p>
-                Una vez que se acuerda un trade, la contraparte necesita recibir una <strong className="text-sand">confirmación</strong>:
-                un documento que diga exactamente qué se ha acordado (precio, cantidad, fecha, contraparte...).
-              </p>
-              <p>
-                La <strong className="text-sand">SCI (Standard Confirmation Instruction)</strong> define: ¿<em>cómo</em> enviamos esa
-                confirmación? ¿<em>A quién</em>? ¿<em>Para qué productos</em>?
-              </p>
+        <Reveal className="mt-8 grid gap-3 md:grid-cols-2">
+          {[
+            { k: "SSI · liquidación", t: "Cómo se mueven el dinero y los valores", c: SSIS },
+            { k: "SCI · confirmación", t: "Cómo se comunica lo que se ha pactado", c: SCIS, yo: true },
+          ].map((x) => (
+            <div key={x.k} className="rounded-2xl border p-5 backdrop-blur-sm"
+              style={{ borderColor: rgba(x.c, x.yo ? 0.6 : 0.3), background: rgba(x.c, x.yo ? 0.12 : 0.05) }}>
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: tx(x.c) }}>{x.k}</p>
+              <p className="mt-1.5 font-display text-xl font-bold text-sand">{x.t}</p>
             </div>
-            <EdgeCard accent={SCIS} className="mt-4">
-              <strong className="text-sand">Diferencia clave con las SSIs:</strong>
-              <br />Las SSIs dicen cómo mover el dinero o los valores (liquidación).
-              <br />Las SCIs dicen cómo comunicar que la operación se ha pactado (confirmación).
-            </EdgeCard>
-          </div>
-          <div>
-            <H3 className="mb-3">¿Qué define una SCI?</H3>
-            <div className="flex flex-col gap-2.5">
-              {SCI_DEFINE.map((c) => (
-                <EdgeCard key={c.t} accent={c.color} title={c.t}>{c.d}</EdgeCard>
-              ))}
-            </div>
-          </div>
+          ))}
         </Reveal>
 
+        <Reveal className="mt-8">
+          <H3 className="mb-3">Qué define una SCI</H3>
+          <dl className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {SCI_CAMPOS.map((c) => (
+              <div key={c.t} className="rounded-xl border border-white/10 bg-white/[0.045] px-4 py-3 backdrop-blur-sm" style={{ borderTop: `3px solid ${SCIS}` }}>
+                <dt className="text-sm font-bold text-sand">{c.t}</dt>
+                <dd className="mt-0.5 text-[13px] text-sand/70">{c.d}</dd>
+              </div>
+            ))}
+          </dl>
+        </Reveal>
       </Slide>
-      <Slide id="detalle-11">
-        <BlockHeader color={SCIS} kicker="SCIs — instrucciones de confirmación" title="Canales de confirmación" />
-        <Reveal className="mt-8 space-y-5">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-5 backdrop-blur-sm" style={{ borderLeft: `4px solid ${PALETTE.lime}` }}>
-              <p className="font-display text-lg font-bold text-lime">CONFIRMACIÓN</p>
-              <p className="mt-1.5 text-[14px] leading-relaxed text-sand/80">
-                Comunicación <strong className="text-sand">bilateral</strong> BBVA ↔ contraparte que confirma los términos del trade.{" "}
-                <em>Notification Type</em> vacío.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-5 backdrop-blur-sm" style={{ borderLeft: `4px solid ${PALETTE.canary}` }}>
-              <p className="font-display text-lg font-bold text-canary">NOTIFICACIÓN</p>
-              <p className="mt-1.5 text-[14px] leading-relaxed text-sand/80">
-                Aviso <strong className="text-sand">unilateral</strong> a un tercero (agente fiscal, depositario…). Requiere{" "}
-                <em>Notification Type</em>.
-              </p>
-            </div>
-          </div>
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-serene">
-              Contactos <span className="normal-case tracking-normal text-sand/55">· FT_T_CNTC (~198K)</span>
-            </p>
-            <p className="mt-2 max-w-prose text-[14px] leading-relaxed text-sand/80">
-              Persona de la contraparte que recibe la confirmación. Cada medio referencia un{" "}
-              <strong className="text-sand">contacto activo</strong> con su email, fax, idioma y departamento.{" "}
-              <span className="text-mandarin">Contacto inactivo → SCI bloqueada.</span>
-            </p>
-          </div>
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-lime">Tipos de canal</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {CANALES_SCI.map((c) => (
-                /* Texto temado; borde-tinte con hex original; fondo glass con la utilidad temada (antes white 6% hardcodeado). */
-                <span key={c.t} className="rounded-full border bg-white/[0.06] px-4 py-1.5 text-sm font-bold" style={{ color: tx(c.color), borderColor: rgba(c.color, 0.55) }}>
-                  {c.t}
-                </span>
-              ))}
-            </div>
-          </div>
-        </Reveal>
 
+      <Slide id="detalle-11">
+        <BlockHeader color={SCIS} kicker="SCIs — instrucciones de confirmación" title="De la SCI a la confirmación" />
+        <Reveal as="ol" className="mt-8 grid gap-3 lg:grid-cols-3" aria-label="Tipo, contacto y medio de una confirmación">
+          {/* 1 · Tipo */}
+          <li className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.045] p-5 backdrop-blur-sm">
+            <p className="flex items-center gap-2">
+              <span className="grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold text-[#001391]" style={{ background: SCIS }}>1</span>
+              <span className="font-display text-lg font-bold text-sand">Tipo</span>
+            </p>
+            <div className="mt-3 grid gap-2">
+              <div className="rounded-xl px-3.5 py-2.5" style={{ background: rgba(PALETTE.lime, 0.1) }}>
+                <p className="text-sm font-bold" style={{ color: tx(PALETTE.lime) }}>Confirmación</p>
+                <p className="text-[13px] text-sand/70">Bilateral, con la contraparte. La más habitual.</p>
+              </div>
+              <div className="rounded-xl px-3.5 py-2.5" style={{ background: rgba(PALETTE.canary, 0.1) }}>
+                <p className="text-sm font-bold" style={{ color: tx(PALETTE.canary) }}>Notificación</p>
+                <p className="text-[13px] text-sand/70">Unilateral, a un tercero (agente fiscal, depositario…). Pide <em>Notification Type</em>.</p>
+              </div>
+            </div>
+          </li>
+          {/* 2 · Contacto */}
+          <li className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.045] p-5 backdrop-blur-sm">
+            <p className="flex items-center gap-2">
+              <span className="grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold text-[#001391]" style={{ background: SCIS }}>2</span>
+              <span className="font-display text-lg font-bold text-sand">Contacto</span>
+            </p>
+            <p className="mt-3 font-display text-3xl font-bold text-sand">~198K</p>
+            <p className="text-[13px] text-sand/70">contactos en <code className="rounded bg-white/10 px-1 text-[12px]">FT_T_CNTC</code>: nombre, email, fax, idioma y departamento.</p>
+            <p className="mt-auto pt-3 text-[13px] font-bold text-mandarin">Contacto inactivo → SCI bloqueada</p>
+          </li>
+          {/* 3 · Medio */}
+          <li className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.045] p-5 backdrop-blur-sm">
+            <p className="flex items-center gap-2">
+              <span className="grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold text-[#001391]" style={{ background: SCIS }}>3</span>
+              <span className="font-display text-lg font-bold text-sand">Medio de envío</span>
+            </p>
+            <div className="mt-4 flex h-4 overflow-hidden rounded-full" role="img"
+              aria-label={MEDIOS_SCI.map((m) => `${m.t} ${String(m.pct).replace(".", ",")}%`).join(", ")}>
+              {MEDIOS_SCI.map((m) => <span key={m.t} style={{ width: `${m.pct}%`, background: m.color }} />)}
+            </div>
+            <ul className="mt-3 grid gap-1 text-[13px]">
+              {MEDIOS_SCI.map((m) => (
+                <li key={m.t} className="flex items-baseline gap-2">
+                  <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: m.color }} />
+                  <span className="text-sand">{m.t}{m.sub ? <span className="text-sand/55"> · {m.sub}</span> : null}</span>
+                  <span className="ml-auto tabular-nums font-bold text-sand">{String(m.pct).replace(".", ",")}%</span>
+                </li>
+              ))}
+            </ul>
+          </li>
+        </Reveal>
+        <Reveal className="mt-4">
+          <p className="text-[13px] text-sand/60">
+            DTCC ID, IceLink ID o Bloomberg BIC no son medios: son identificadores del participante en plataformas externas.
+          </p>
+        </Reveal>
       </Slide>
 
       {/* ══ Relación entre entidades (slide 24) ═════════════════ */}
