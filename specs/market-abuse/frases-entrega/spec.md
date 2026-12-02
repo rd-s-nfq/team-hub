@@ -1,6 +1,6 @@
 # Spec · Frases para la entrega (Market Abuse) — prueba
 
-Estado: borrador para validar la dinámica · Responsable: Carlos (Market Abuse) · 2 dic 2026
+Estado: retirada el 2 dic 2026 a petición de Carlos (la página se eliminó de la web; la spec se conserva como ejemplo de la metodología)
 
 ## Objetivo
 Una página de Market Abuse con frases célebres motivacionales, cada una con su cita (autor y fuente), para acompañar la entrega de proyecto. Es una **prueba**: sirve para comprobar que el flujo spec → plan → tareas → implementación → verificación funciona en el hub sin tocar lo de los demás equipos.

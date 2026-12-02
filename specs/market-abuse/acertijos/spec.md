@@ -1,6 +1,6 @@
 # Spec · Acertijos con solución (Market Abuse)
 
-Estado: aprobado por Carlos para desplegar directo · 2 dic 2026
+Estado: retirada el 2 dic 2026 a petición de Carlos (la página se eliminó de la web; la spec se conserva como ejemplo de la metodología)
 
 ## Objetivo
 Una página de Market Abuse con acertijos clásicos para el equipo, cada uno con su solución, que solo se ve cuando la persona decide mirarla.
