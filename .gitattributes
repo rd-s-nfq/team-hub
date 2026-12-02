@@ -1,0 +1,4 @@
+# Código de terceros de RDR Coding: byte a byte el revisado (sin convertir saltos de línea en Windows).
+# Su huella SHA-256 está en monitor-pases/web/vendor/LICENCIAS.txt y la comprueba una prueba.
+monitor-pases/web/vendor/*.mjs -text
+monitor-pases/web/fonts/*.woff2 binary
