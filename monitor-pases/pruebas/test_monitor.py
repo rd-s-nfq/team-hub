@@ -152,6 +152,83 @@ class TestRamaProduccion(unittest.TestCase):
         self.assertEqual(self.elegir({"master": "a", "main": "b"}, {"basesRepo": {"org/repo": "master"}}), "master")
 
 
+class TestRed(unittest.TestCase):
+    """Proxy de la red: lo que nombra el PAC, el formato del registro y la prueba de conexión."""
+
+    def test_pac_y_normalizar(self):
+        from mp import red
+        d = tempfile.mkdtemp()
+        try:
+            pac = Path(d) / "proxy.pac"
+            pac.write_text('function FindProxyForURL(u, h) { if (isPlainHostName(h)) return "DIRECT";\n'
+                           ' if (dnsDomainIs(h, ".ghe.com")) return "PROXY proxy1.empresa.local:8080; PROXY proxy2.empresa.local:3128";\n'
+                           ' return "PROXY proxy1.empresa.local:8080"; }', encoding="utf-8")
+            self.assertEqual(red._proxies_del_pac(pac.as_uri()), ["proxy1.empresa.local:8080", "proxy2.empresa.local:3128"])
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+        self.assertEqual(red._normal("http=p.local:80;https=p.local:8443"), "http://p.local:8443")
+        self.assertEqual(red._normal("p.local:8080"), "http://p.local:8080")
+        self.assertEqual(red._normal("http://p.local:8080"), "http://p.local:8080")
+
+    def test_detectar_por_proxy(self):
+        """Un servidor al que solo se llega por un proxy: se prueba cada candidato y gana el que contesta."""
+        import http.server, threading
+        from unittest import mock
+        from mp import red
+
+        class Proxy(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                ok = self.path.startswith("http://servidor-interno.invalid/")
+                self.send_response(401 if ok else 502)
+                self.end_headers()
+            def log_message(self, *a):
+                pass
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Proxy)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            bueno = "http://127.0.0.1:%d" % srv.server_address[1]
+            with mock.patch.object(red, "candidatos", return_value=["http://127.0.0.1:9", bueno]):
+                self.assertEqual(red.detectar("http://servidor-interno.invalid/api/"), (bueno, 2))
+            with mock.patch.object(red, "candidatos", return_value=["http://127.0.0.1:9"]):
+                self.assertEqual(red.detectar("http://servidor-interno.invalid/api/")[0], None)
+        finally:
+            srv.shutdown()
+
+    def test_jira_sin_red_lo_dice(self):
+        """Con sesión en el navegador pero sin llegar a Jira, el inicio de sesión no se queda esperando."""
+        from mp import navegador
+        from mp.ghe import ErrorGHE
+
+        class WS:
+            reusado = True
+            def llamar(self, m, *a):
+                return {"cookies": [{"name": "JSESSIONID", "value": "x", "domain": "jira.invalid", "path": "/"}]}
+            def cerrar(self):
+                pass
+
+        class Nav:
+            exe = "chrome"
+            def __init__(self, *a, **k):
+                pass
+            def abrir(self, *a, **k):
+                return WS()
+            def matar(self):
+                pass
+
+        def probar(cab):
+            raise ErrorGHE("No se encuentra el servidor.", pista="Revisa la VPN.", red=True)
+        orig = navegador.Navegador
+        navegador.Navegador = Nav
+        try:
+            t0 = time.time()
+            with self.assertRaises(navegador.ErrorNavegador) as cm:
+                navegador.iniciar_sesion("perfil", "https://jira.invalid/", "https://jira.invalid/rest/api/2/myself", probar, espera=30)
+            self.assertLess(time.time() - t0, 5)
+            self.assertIn("no consigue conectar con Jira", str(cm.exception))
+        finally:
+            navegador.Navegador = orig
+
+
 class TestNavegador(unittest.TestCase):
     def test_si_chrome_no_arranca_se_usa_el_siguiente(self):
         """Chrome primero; si no arranca o no deja leer la sesión, el siguiente (Edge), con su propio perfil."""

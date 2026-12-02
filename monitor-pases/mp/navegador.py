@@ -323,8 +323,13 @@ def iniciar_sesion(perfil, url_entrar, url_api, probar, visible=True, espera=300
                     r = cab, probar(cab)
                     ok = True
                     return r
-                except Exception:
-                    pass  # aún no ha terminado de entrar
+                except Exception as e:
+                    if getattr(e, "red", False):
+                        # Ya hay sesión en el navegador, pero la app no llega a Jira: esperar no lo arregla.
+                        raise ErrorNavegador("Has entrado en Jira en el navegador, pero la app no consigue conectar con Jira: "
+                                             + str(e) + " " + (getattr(e, "pista", "") or "")
+                                             + " La app ha probado el proxy de Git, el de Windows y el de su configuración automática.")
+                    pass  # si no, aún no ha terminado de entrar
             elif not visible and time.time() - cambio > rendirse:
                 break  # sin ventana y sin novedades: hace falta entrar
             time.sleep(1 if visible else 0.5)

@@ -22,11 +22,12 @@ MAX_LOG = 25 * 1024 * 1024  # no leer más de 25 MB de un log
 
 
 class ErrorGHE(Exception):
-    def __init__(self, mensaje, estado=None, url=None, pista=None):
+    def __init__(self, mensaje, estado=None, url=None, pista=None, red=False):
         super().__init__(mensaje)
         self.estado = estado
         self.url = url
         self.pista = pista
+        self.red = red  # fallo de conexión (DNS, tiempo, proxy): ver mp/red.py
 
     def como_dict(self):
         return {"mensaje": str(self), "estado": self.estado, "pista": self.pista}
@@ -141,7 +142,7 @@ class Cliente:
                     cuerpo_b = b""
             except (urllib.error.URLError, OSError, ssl.SSLError) as e:
                 msg, pista = _diagnostico(e)
-                raise ErrorGHE(msg, url=url, pista=pista)
+                raise ErrorGHE(msg, url=url, pista=pista, red=True)
             cab = {k.lower(): v for k, v in (cab.items() if cab else [])}
         with self._cerrojo:
             self.llamadas += 1

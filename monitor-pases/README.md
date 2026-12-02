@@ -45,6 +45,8 @@ La app no tiene inicio de sesión propio. Se la pide a **Git**, que en Windows l
 
 Si tienes varias cuentas en un mismo GitHub, pon tu usuario en *Ajustes → Sesiones*.
 
+**Proxy.** Si la app no llega a GitHub BBVA o a Jira («No se encuentra el servidor», o has entrado en Jira en el navegador y la app no lo recoge), lo normal es que la red salga por un proxy que el navegador conoce y Python no (los PAC de configuración automática no los lee). La app lo busca sola (`mp/red.py`): prueba el proxy de Git (`git config --get http.proxy`), las variables `HTTPS_PROXY`/`HTTP_PROXY`, el de Windows y los que nombra su PAC, contra el propio servidor, y guarda en *Ajustes → Conexión* el primero que contesta. En Jira, `directo` quiere decir sin proxy aunque GitHub BBVA lo lleve.
+
 Si Git no tiene gestor de credenciales (`git config --get credential.helper` sale vacío), puedes poner un **token personal** en Ajustes. Para GitHub BBVA, de solo lectura con *Contents*, *Metadata*, *Pull requests*, *Actions* y *Checks*.
 
 ## Qué repositorios mira

@@ -35,7 +35,7 @@ from . import VERSION
 from .config import escribir_json, leer_json
 from .ghe import ErrorGHE, _diagnostico
 from .sesion import _git_credencial
-from . import navegador
+from . import navegador, red
 
 # Clave de Jira (PROYECTO-123) que no sea parte de otra (DP-KYTL-123 no da KYTL-123).
 RE_CLAVE = re.compile(r"(?<![A-Za-z0-9_-])([A-Z][A-Z0-9_]{1,15}-\d{1,7})(?![A-Za-z0-9])")
@@ -107,7 +107,9 @@ class ClienteJira:
         self.timeout = timeout
         ctx = ssl.create_default_context(cafile=ca) if ca else ssl.create_default_context()
         manejadores = [urllib.request.HTTPSHandler(context=ctx)]
-        if proxy:
+        if proxy == "directo":  # sin proxy aunque lo haya en el sistema o en GitHub BBVA (lo pone mp/red.py)
+            manejadores.append(urllib.request.ProxyHandler({}))
+        elif proxy:
             manejadores.append(urllib.request.ProxyHandler({"https": proxy, "http": proxy}))
         self._abrir = urllib.request.build_opener(*manejadores)
         self.llamadas = 0
@@ -157,7 +159,7 @@ class ClienteJira:
                 b = b""
         except (urllib.error.URLError, OSError, ssl.SSLError) as e:
             msg, pista = _diagnostico(e)
-            raise ErrorGHE(msg.replace("GitHub", "Jira"), url=u, pista=pista)
+            raise ErrorGHE(msg.replace("GitHub", "Jira"), url=u, pista=pista, red=True)
         self.llamadas += 1
         self.registro.append((metodo, re.sub(r"[A-Z][A-Z0-9_]+-\d+|\d{3,}", "N", ruta.split("?")[0]), estado, int((time.time() - t0) * 1000)))
         if "text/html" in cab.get("content-type", "") and estado < 300:
@@ -269,12 +271,21 @@ class Jira:
         return (self.cfg.get()["jira"].get("url") or "").rstrip("/") + "/secure/ViewProfile.jspa"
 
     def _por_navegador(self, visible, espera=300, nuevo=False, usado=None):
+        self._proxy_buscado = False  # el proxy se busca como mucho una vez por intento
         j = self.cfg.get()["jira"]
         url = (j.get("url") or "").rstrip("/")
         # Sin ventana, se deja en cuanto alguien pulsa «Iniciar sesión en Jira»; con ventana, si pide una nueva.
         parar = self._cancelar.is_set if visible else self._parar_silencioso.is_set
+        def probar(cab):
+            try:
+                return self._probar(("cookie", cab))
+            except ErrorGHE as e:
+                # Sesión en el navegador pero Python no llega a Jira (proxy de la red): se busca el proxy y se reintenta.
+                if not red.es_de_red(e) or self.demo or not self._proxy_auto(url):
+                    raise
+                return self._probar(("cookie", cab))
         return navegador.iniciar_sesion(self.perfil, self._url_entrar(), url + "/rest/api/2/myself",
-                                        lambda cab: self._probar(("cookie", cab)), visible=visible, espera=espera,
+                                        probar, visible=visible, espera=espera,
                                         ruta_nav=j.get("navegador") or "", parar=parar, preferido=self.nav_ultimo,
                                         nuevo=nuevo, usado=usado)
 
@@ -340,6 +351,20 @@ class Jira:
     def publica(self):
         with self._c:
             return dict(self.sesion)
+
+    def _proxy_auto(self, url):
+        """Busca el proxy con el que se llega a Jira y lo guarda en Ajustes (solo si no hay uno puesto). -> bool"""
+        j = self.cfg.get()["jira"]
+        if j.get("proxy") or getattr(self, "_proxy_buscado", False):
+            return False
+        self._proxy_buscado = True
+        b = self.cfg.get()["bbva"]
+        proxy, n = red.detectar(url.rstrip("/") + "/rest/api/2/serverInfo", j.get("ca") or b.get("ca") or "")
+        if proxy is None or (proxy == "" and not b.get("proxy")):
+            return False  # no hay proxy que valga (o ya iba sin proxy): el fallo es otro
+        # "" = sin proxy, pero Jira cogía el de GitHub BBVA: se le dice que vaya directo.
+        self.cfg.actualizar({"jira": {"proxy": proxy or "directo"}})
+        return True
 
     def _probar(self, auth):
         # Sin renovar: probar una cookie nunca debe abrir otro navegador (eso abría pestañas sin fin).

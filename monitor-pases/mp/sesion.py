@@ -56,6 +56,17 @@ class Sesiones:
         api = s.get("api") or api_de_host(s.get("host") or ("github.com" if quien == "nfq" else ""))
         return Cliente(api, token, s.get("proxy"), s.get("ca"), transporte=s.get("transporte"))
 
+    def _proxy_auto(self, quien):
+        """Busca el proxy con el que se llega a la API y lo guarda en Ajustes. -> bool"""
+        from . import red
+        s = self.cfg.get()[quien]
+        api = s.get("api") or api_de_host(s.get("host") or ("github.com" if quien == "nfq" else ""))
+        proxy, _ = red.detectar(api.rstrip("/") + "/", s.get("ca") or "")
+        if not proxy:
+            return False
+        self.cfg.actualizar({quien: {"proxy": proxy}})
+        return True
+
     def publica(self):
         with self._c:
             return {q: {k: v for k, v in e.items() if k != "token"} for q, e in self.estado.items()}
@@ -88,7 +99,13 @@ class Sesiones:
                 if self.demo:  # la demo no sale a la red: ni a GHE ni a github.com
                     yo, cab = {"login": "usuario-demo", "name": "Demo"}, {"x-oauth-scopes": "repo"}
                 else:
-                    yo, cab = self._cliente(quien, token).get("user", etag=False)
+                    try:
+                        yo, cab = self._cliente(quien, token).get("user", etag=False)
+                    except ErrorGHE as e:
+                        # Python no llega a GitHub (proxy de la red): se busca el proxy, se guarda y se reintenta.
+                        if not e.red or s.get("proxy") or not self._proxy_auto(quien):
+                            raise
+                        yo, cab = self._cliente(quien, token).get("user", etag=False)
             except ErrorGHE as e:
                 if e.estado == 401 and not self.demo:
                     # La credencial guardada ya no vale: se descarta para que la próxima vez pida iniciar sesión.
