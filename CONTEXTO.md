@@ -280,7 +280,7 @@ Desde el 2 de diciembre (RDR Coding 2.8.0) **no hay ninguna conexión** entre la
 **Le toca a Pablo:**
 00. **Terminar la limpieza del historial** (la sesión no puede tocar otras ramas ni etiquetas). En GitHub:
   - borrar las ramas `claude/determined-hopper-2stp5m`, `claude/project-thread-66nc5h` y `claude/web-repo-analysis-3efg9r`;
-  - borrar la release y la etiqueta `monitor-pases` y relanzar el workflow «RDR Coding» (*Run workflow*), que las vuelve a crear;
+  - (hecho el 2 dic: la release `monitor-pases` se volvió a crear sobre el historial limpio; el workflow la publica como *Latest*, si no GitHub solo enseña la etiqueta en la portada);
   - pedir a GitHub Support que purgue la PR #1 y las vistas en caché de los commits antiguos;
   - volver a clonar el repositorio en su equipo (los clones antiguos tienen el historial viejo).
 0. **Urgente:** hasta que `rd.surveillance@nfq.es` esté verificado en «Enviar como» de su Gmail **no sale ningún correo del hub** (ver §6). Luego: quitar `rdr.surveillance@nfq.es`, borrar o cambiar la propiedad `CORREO_REMITENTE` si existe, pegar `_comun/Correo.gs`, `guardias/Codigo_Guardias.gs`, `pases/Avisos_Pases.gs`, `pases/Codigo_Pases.gs`, `comidas/Comidas_Recordatorios.gs` y `vacaciones/Codigo_Vacaciones.gs` + **Nueva versión**, y ejecutar `probarRemitente` (solo le llega a él).
