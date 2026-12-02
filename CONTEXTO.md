@@ -89,6 +89,7 @@ Lo que queda del cambio:
 - **Time Report** (`components/timereport/`):
   - los tres equipos tienen datos y carpetas de evidencias separados;
   - las evidencias van en `<raíz>/<Año>/<MM. Mes>/<n>_Quincena_<Mes><Año>` y se renombran a «TR 16 - 30 Noviembre 2026. Nombre.pdf»;
+  - **el aviso de evidencias sale el primer día laborable (Madrid) de la quincena siguiente: el 1 y el 16, o el siguiente laborable** (9 h a todos; 11/13/15/17 h a quien falte). Hasta el 2 de diciembre salía desde el 2; Pablo lo corrigió. La web (`hoyTR` en `model.js`) sigue mostrando la quincena cerrada hasta ese día incluido;
   - el renombrado lo hace el backend al consultar el estado: cuando coordinación abre las evidencias de un equipo, con los avisos de las 11/13/15/17 h y, desde el 1 de diciembre, cuando la persona carga o vuelve a Mi Time Report (`miEvidencia`);
   - las carpetas raíz están en una **unidad compartida**, así que los ficheros no tienen propietario personal: un fichero sin el nombre de la persona sale «sin identificar».
 - **Welcome pack de RDR:** `components/queesrdr/`, ruta `/que-es-rdr`, en formato deck de diapositivas.
@@ -276,7 +277,7 @@ Hasta el 30 de noviembre la web no leía nada de `pases-datos`. Ahora:
 
 ## 11. Historial reciente (lo último primero)
 
-- **2 dic** · Migración a `rd-s-nfq` y RDR Coding 2.7.2 (CI y release comprobadas) · Traspaso en CONTEXTO.md · Correo de soporte en el pie y en el acceso · Welcome pack: SCIs y caída de operación · RDR Coding 2.7.1 (proxy automático; Jira no se queda esperando).
+- **2 dic** · Time Report: el aviso de evidencias pasa del día 2 al 1 (primer día de la quincena siguiente) · Migración a `rd-s-nfq` y RDR Coding 2.7.2 (CI y release comprobadas) · Traspaso en CONTEXTO.md · Correo de soporte en el pie y en el acceso · Welcome pack: SCIs y caída de operación · RDR Coding 2.7.1 (proxy automático; Jira no se queda esperando).
 - **1 dic** · Time Report: las evidencias se renombran al volver a Mi Time Report. En Market Abuse y Comms se quedaban sin renombrar porque nadie consultaba su estado.
 - **30 nov** · Pases Calendados ← RDR Coding · «Solo consulta» · «Sin correos» · RDR Coding 2.6.2 y 2.6.3 (producción = `main`; versión en el nombre del `.vsix`) · 2.7.0 (Añadir DP).
 - **29 nov** · RDR Coding 2.4–2.6.1: `build.properties` y paquete de GoldenSource, qué DP instala cada fichero, logo C1, panel que se abre al momento, repaso visual, GitHub NFQ en segundo plano y arreglo de Windows al desconectar Jira.

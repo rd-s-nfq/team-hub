@@ -97,7 +97,7 @@ export const esLaborable = (iso, festivos) => {
 /* «Hoy» del Time Report para mostrar la quincena (Mi Time Report, Gestión,
    evidencias y resumen). La quincena que acaba de cerrar sigue siendo la
    actual hasta el día del recordatorio de evidencias INCLUIDO: el primer día
-   laborable desde el 2 (o desde el 16). Desde el día siguiente, la nueva.
+   laborable desde el 1 (o desde el 16). Desde el día siguiente, la nueva.
    Devuelve la fecha a usar: el último día de la quincena cerrada mientras
    dura ese margen; si no, hoy. El reparto usa siempre el día real. */
 export function hoyTR(festivos = {}, d = new Date()) {
@@ -106,7 +106,7 @@ export function hoyTR(festivos = {}, d = new Date()) {
   const ult = new Date(a, m, 0).getDate();
   const iso = (x) => `${a}-${String(m).padStart(2, "0")}-${String(x).padStart(2, "0")}`;
   const primerLaborable = (desde) => { let x = desde; while (x < ult && !esLaborable(iso(x), festivos)) x++; return x; };
-  if (dia <= 15) { if (dia <= primerLaborable(2)) return hoyISO(new Date(a, m - 1, 0)); }
+  if (dia <= 15) { if (dia <= primerLaborable(1)) return hoyISO(new Date(a, m - 1, 0)); }
   else if (dia <= primerLaborable(16)) return iso(15);
   return hoy;
 }

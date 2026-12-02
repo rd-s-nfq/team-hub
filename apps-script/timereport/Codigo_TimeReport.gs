@@ -24,8 +24,8 @@
  *     quién ha subido ya su evidencia y quién falta, RENOMBRA los ficheros al
  *     nombre canónico (TR 16 - 30 Junio 2026. Pablo Llorente.pdf) y genera un ZIP
  *     con todas para que coordinación lo arrastre al correo del cliente.
- *   · RECORDATORIO por email el primer día laborable en Madrid desde el 2 y
- *     desde el 16 de cada mes (la quincena que acaba de cerrar): a las 9:00, a
+ *   · RECORDATORIO por email el primer día laborable en Madrid desde el 1 y
+ *     desde el 16 de cada mes (el primer día de la quincena siguiente): a las 9:00, a
  *     todo el equipo («hoy toca subir las evidencias»), con enlace a la web y
  *     a la carpeta de la quincena DE SU EQUIPO; a las 11, 13, 15 y 17 h (viernes: 11, 13 y 14 h), solo a
  *     quien aún no ha subido la suya. Uno por equipo (con carpeta de
@@ -639,8 +639,8 @@ function descargarEvidencias(q, quincena, raiz, eq) {
 }
 
 /* ───────────────────────── Recordatorio de evidencias ─────────────────────── */
-/* El primer día LABORABLE EN MADRID después del 1 y del 15 de cada mes (el 2
-   y el 16, o el siguiente laborable), la quincena que acaba de cerrar:
+/* El primer día LABORABLE EN MADRID de cada quincena (el 1 y el 16, o el
+   siguiente laborable), la quincena que acaba de cerrar:
      · 9:00  → a TODO el equipo: «hoy toca subir tu evidencia».
      · 11:00, 13:00, 15:00 y 17:00 (viernes: 11:00, 13:00 y 14:00, que se
        termina a las 15:00) → solo a quien aún no la ha subido
@@ -693,19 +693,19 @@ function _iso(anio, mes0, dia) {
   return anio + '-' + ('0' + (mes0 + 1)).slice(-2) + '-' + ('0' + dia).slice(-2);
 }
 
-/* Si hoy es día de recordatorio (el primer laborable desde el 2 o desde el
+/* Si hoy es día de recordatorio (el primer laborable desde el 1 o desde el
    16), la quincena que CIERRA: {q, quincena, info}. Si no toca, null. */
 function _quincenaARecordar(hoy, festivos) {
   var p = hoy.split('-').map(Number);
   var anio = p[0], mes0 = p[1] - 1, dia = p[2];
   var ult = new Date(anio, mes0 + 1, 0).getDate();
-  var anclas = [2, 16];
+  var anclas = [1, 16];
   for (var i = 0; i < anclas.length; i++) {
     var d = anclas[i];
     while (d <= ult && !_esLaborable(_iso(anio, mes0, d), festivos)) d++;
     if (d !== dia) continue;
-    // Desde el 2 → la 2ª quincena del mes anterior; desde el 16 → la 1ª de este mes.
-    return anclas[i] === 2 ? _quincenaDeMes(anio, mes0 - 1, 2) : _quincenaDeMes(anio, mes0, 1);
+    // Desde el 1 → la 2ª quincena del mes anterior; desde el 16 → la 1ª de este mes.
+    return anclas[i] === 1 ? _quincenaDeMes(anio, mes0 - 1, 2) : _quincenaDeMes(anio, mes0, 1);
   }
   return null;
 }
