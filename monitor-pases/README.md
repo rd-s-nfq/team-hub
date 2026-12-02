@@ -8,13 +8,13 @@ App para **la VDI de BBVA**. Te deja ver los repositorios de GitHub BBVA (`bbva.
 - **Pull requests** con su conversación.
 - **Diferencias** entre lo que quieras.
 
-Además sigue los **DPs de cada release** (qué componentes lleva cada uno y qué modificaciones), los publica en [`rdr-nfq/pases-datos`](https://github.com/rdr-nfq/pases-datos) y prepara el **.json del pase**. Tiene dos asistentes con **Copilot CLI**: uno de consulta y otro que modifica features.
+Además sigue los **DPs de cada release** (qué componentes lleva cada uno y qué modificaciones), los publica en [`rd-s-nfq/pases-datos`](https://github.com/rd-s-nfq/pases-datos) y prepara el **.json del pase**. Tiene dos asistentes con **Copilot CLI**: uno de consulta y otro que modifica features.
 
 **Es un plugin de VS Code (`MonitorPases.vsix`)**: la app se ve en un panel de VS Code y el motor (Python, solo librería estándar) va dentro del plugin y usa el **Python de la VDI**. No lleva ningún ejecutable. El código vive aquí, en `monitor-pases/` (el plugin, en `monitor-pases/vscode/`). Cada vez que cambia en `main`, GitHub Actions lo empaqueta, lo prueba en Windows y lo publica. También se sigue publicando `MonitorPases.exe` para quien pueda ejecutarlo.
 
 ## Instalar el plugin de VS Code
 
-1. Descarga el `.vsix` de la [release «monitor-pases»](https://github.com/rdr-nfq/team-hub/releases/tag/monitor-pases): **`RDR-Coding-<versión>.vsix`** (la versión en el nombre) o **[MonitorPases.vsix](https://github.com/rdr-nfq/team-hub/releases/download/monitor-pases/MonitorPases.vsix)**, el mismo fichero con un enlace que no cambia entre versiones.
+1. Descarga el `.vsix` de la [release «monitor-pases»](https://github.com/rd-s-nfq/team-hub/releases/tag/monitor-pases): **`RDR-Coding-<versión>.vsix`** (la versión en el nombre) o **[MonitorPases.vsix](https://github.com/rd-s-nfq/team-hub/releases/download/monitor-pases/MonitorPases.vsix)**, el mismo fichero con un enlace que no cambia entre versiones.
 2. En VS Code: **Extensiones** (`Ctrl+Shift+X`) → **⋯** (arriba a la derecha) → **Instalar desde VSIX…** → elige el fichero. O en una terminal: `code --install-extension RDR-Coding-<versión>.vsix`.
 3. Pulsa **RDR Coding** en la barra de estado (abajo a la izquierda) o su icono en la barra lateral. Se abre la app en un panel.
 4. La primera vez, **Conectar todo** (GitHub BBVA, Jira y GitHub NFQ). **Jira se abre en Chrome** (Edge si no hay Chrome) desde el plugin: entras con tu usuario de BBVA y la ventana se cierra sola.
@@ -29,7 +29,7 @@ Para actualizar, instala el `.vsix` nuevo encima (VS Code pide recargar la venta
 
 ## El .exe (si se puede ejecutar)
 
-1. Descarga **[MonitorPases.exe](https://github.com/rdr-nfq/team-hub/releases/download/monitor-pases/MonitorPases.exe)** y ábrelo con doble clic. Se abre el navegador en `http://127.0.0.1:8765` y **se cierra sola unos segundos después de cerrar su última pestaña**. Si algo falla al arrancar, sale un aviso de Windows y el detalle queda en `monitor.log`, en la carpeta de datos.
+1. Descarga **[MonitorPases.exe](https://github.com/rd-s-nfq/team-hub/releases/download/monitor-pases/MonitorPases.exe)** y ábrelo con doble clic. Se abre el navegador en `http://127.0.0.1:8765` y **se cierra sola unos segundos después de cerrar su última pestaña**. Si algo falla al arrancar, sale un aviso de Windows y el detalle queda en `monitor.log`, en la carpeta de datos.
 2. Para verlo con datos inventados, sin red: `MonitorPases.exe --demo`. Otras opciones: `--puerto 8800`, `--sin-navegador` y `--version`.
 
 > **Si Windows lo bloquea** (ejecutable sin firma; algunos antivirus corporativos lo frenan): usa el plugin de VS Code.
@@ -108,7 +108,7 @@ Las ramas `release/x.y.z` (configurable) son subidas. La Action de la release ge
 
 **El DP en sí** se busca en el resumen, las anotaciones y, si no, el log de la Action. También se puede poner a mano en la rama.
 
-**En `rdr-nfq/pases-datos`** se publica `dps/<repositorio>/<DP>.json` con release, features y componentes (nombre, tipo y subida). **Sin código ni rutas.** Se hace automáticamente en cada sincronización si tienes la sesión de NFQ, o con *Publicar* en la pestaña DPs. Un DP ya publicado por otra persona del equipo no se vuelve a subir.
+**En `rd-s-nfq/pases-datos`** se publica `dps/<repositorio>/<DP>.json` con release, features y componentes (nombre, tipo y subida). **Sin código ni rutas.** Se hace automáticamente en cada sincronización si tienes la sesión de NFQ, o con *Publicar* en la pestaña DPs. Un DP ya publicado por otra persona del equipo no se vuelve a subir.
 
 ### Jira
 

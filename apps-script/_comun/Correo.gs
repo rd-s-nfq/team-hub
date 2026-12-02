@@ -89,7 +89,7 @@ function _correoEnviar(destinos, asunto, texto, html, o) {
    personas no les llega ningún correo del hub, por ninguna de sus direcciones
    (email y emailBBVA). El resto de la web les funciona igual. Si equipo.json
    no se puede leer, no se filtra nada (mejor un correo de más que ninguno). */
-const HUB_EQUIPO_JSON_URL = 'https://raw.githubusercontent.com/rdr-nfq/team-hub/main/beyond-the-grid/public/equipo/equipo.json';
+const HUB_EQUIPO_JSON_URL = 'https://raw.githubusercontent.com/rd-s-nfq/team-hub/main/beyond-the-grid/public/equipo/equipo.json';
 
 function _hubSinCorreos() {
   const cache = CacheService.getScriptCache();

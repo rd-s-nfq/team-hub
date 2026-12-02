@@ -4,7 +4,7 @@ const nextConfig = {
   //    por GitHub Pages (sin servidor Node).
   output: "export",
 
-  // 2) Project page: el sitio cuelga de https://rdr-nfq.github.io/team-hub/
+  // 2) Project page: el sitio cuelga de https://rd-s-nfq.github.io/team-hub/
   //    Sin basePath/assetPrefix, todos los /_next/... darían 404.
   basePath: "/team-hub",
   assetPrefix: "/team-hub/",

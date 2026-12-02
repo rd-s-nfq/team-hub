@@ -100,7 +100,7 @@ function autorizar() {
   GmailApp.getAliases();
   DriveApp.getRootFolder();
   CalendarApp.getDefaultCalendar();
-  UrlFetchApp.fetch('https://raw.githubusercontent.com/rdr-nfq/team-hub/main/beyond-the-grid/public/links/links.json', { muteHttpExceptions: true });
+  UrlFetchApp.fetch('https://raw.githubusercontent.com/rd-s-nfq/team-hub/main/beyond-the-grid/public/links/links.json', { muteHttpExceptions: true });
   ScriptApp.getProjectTriggers();
   Object.keys(HUB_HOJAS).forEach(function (k) {
     try { Logger.log('Hoja ' + k + ': ' + _hubHoja(k).getName()); }

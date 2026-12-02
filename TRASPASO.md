@@ -30,7 +30,7 @@ de vacaciones.
       **Coordinador** y guardar. Así ve todas las páginas de coordinación.
 - [ ] Pasarle la **clave de coordinación** de Gestión de equipo (propiedad
       `CLAVE_EQUIPO`), o acordar una nueva (paso 3).
-- [ ] **GitHub**: invitarla a la organización `rdr-nfq` como **Owner** (o, como
+- [ ] **GitHub**: invitarla a la organización `rd-s-nfq` como **Owner** (o, como
       mínimo, *Admin* del repositorio `team-hub`). Settings → People → Invite.
 - [ ] **Grupo de Google** `rdr.surveillance@nfq.es`: hacerla **Propietaria**
       (groups.google.com → el grupo → Miembros).
@@ -77,9 +77,9 @@ sustituyera por otra, basta con la propiedad del script `<CLAVE>_SPREADSHEET_ID`
 **La nueva responsable**, en el proyecto (⚙ Configuración → Propiedades del script):
 
 2. `GITHUB_TOKEN` → **su propio token**: GitHub → Settings → Developer settings
-   → Fine-grained tokens → *Generate*: Resource owner **rdr-nfq**, solo el
+   → Fine-grained tokens → *Generate*: Resource owner **rd-s-nfq**, solo el
    repositorio **team-hub**, permiso **Contents: Read and write**. (Si la
-   organización exige aprobar tokens, aprobarlo en Settings de rdr-nfq.)
+   organización exige aprobar tokens, aprobarlo en Settings de rd-s-nfq.)
 3. `HUB_RESPONSABLE` → su email (recibe las pruebas y las respuestas de comidas).
 4. `PASES_BUZON_PRUEBAS` → su buzón BBVA de pruebas (solo para el modo
    depuración de pases).
@@ -123,7 +123,7 @@ sustituyera por otra, basta con la propiedad del script `<CLAVE>_SPREADSHEET_ID`
   propiedades, disparadores, cómo cambiar algo) y este fichero.
 - **Claude Code**: para seguir trabajando igual, entrar en claude.ai/code con
   su cuenta, conectar GitHub (claude.ai/connect-github) con acceso a
-  `rdr-nfq/team-hub`. `CLAUDE.md` le da a Claude las reglas del repo.
+  `rd-s-nfq/team-hub`. `CLAUDE.md` le da a Claude las reglas del repo.
 - **Cambiar un backend**: editar en `apps-script/`, `node apps-script/comprobar.mjs`,
   subir a `main`, pegar el fichero en el proyecto único y **Implementar →
   Gestionar implementaciones → editar → Nueva versión** (la URL no cambia).

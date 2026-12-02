@@ -55,8 +55,8 @@ Seguimiento, ofertas y timereport (evidencias) trabajan con carpetas de Drive
 
 | Propiedad | App | |
 |---|---|---|
-| `GITHUB_TOKEN`, `CLAVE_EQUIPO` | equipo | **Obligatorias** para guardar en Gestión de equipo (token fine-grained de rdr-nfq/team-hub, Contents: Read and write) |
-| `PASES_DATOS_TOKEN` | pases | Para «Traer de RDR Coding» en Pases Calendados: token fine-grained de rdr-nfq/**pases-datos**, Contents: **Read-only** (ver `pases/RdrCoding_Pases.gs`) |
+| `GITHUB_TOKEN`, `CLAVE_EQUIPO` | equipo | **Obligatorias** para guardar en Gestión de equipo (token fine-grained de rd-s-nfq/team-hub, Contents: Read and write) |
+| `PASES_DATOS_TOKEN` | pases | Para «Traer de RDR Coding» en Pases Calendados: token fine-grained de rd-s-nfq/**pases-datos**, Contents: **Read-only** (ver `pases/RdrCoding_Pases.gs`) |
 | `vac:campanas` | vacaciones | Formularios de Navidad/Verano (los gestiona la web; se copian del proyecto antiguo) |
 | `FIRMANTES_LATAM` | ofertas | Firmantes añadidos desde la web |
 | `EVIDENCIAS_FOLDER_ID` | timereport | Opcional (último recurso; normalmente sale de `links.json`) |

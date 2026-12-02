@@ -675,7 +675,7 @@ class _H(BaseHTTPRequestHandler):
         if metodo == "PUT" or resto.startswith("/contents/"):
             return self._contenidos(metodo, full, resto, q)
         r = d.repos.get(full)
-        if not r and resto == "" and full.startswith("rdr-nfq/"):  # repo de NFQ para la subida
+        if not r and resto == "" and full.startswith("rd-s-nfq/"):  # repo de NFQ para la subida
             return self._json(200, {"full_name": full, "private": True, "permissions": {"push": True}})
         if not r:
             return self._json(404, {"message": "Not Found"})
@@ -874,7 +874,7 @@ def config_demo(puerto_ghe, url_jira=""):
         "jira": {"url": url_jira, "token": "", "proyectoReleases": "CIBRDR"},
         "bbva": {"host": "demo.invalid", "api": "http://127.0.0.1:%d" % puerto_ghe, "token": "",
                  "organizaciones": [ORG], "filtroRepos": "props.uuaa:KYTL0000", "refrescoMin": 60, "proxy": "", "ca": ""},
-        "nfq": {"host": "github.com", "repo": "rdr-nfq/pases-datos", "token": "", "publicarDPs": False},
+        "nfq": {"host": "github.com", "repo": "rd-s-nfq/pases-datos", "token": "", "publicarDPs": False},
         "proyectos": {k: v for k, (_, v) in {**PROYECTOS, **PROYECTOS_EXTRA}.items() if v},
         "reglas": REGLAS_DEMO,
     }

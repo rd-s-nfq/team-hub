@@ -251,7 +251,7 @@ export default function EquipoGestionRoute() {
                 {/(401|Bad credentials)/i.test(estado.error) && (
                   <span className="mt-1.5 block font-normal text-sand/80">
                     La clave de GitHub del backend (propiedad <b>GITHUB_TOKEN</b> del Apps Script de equipo) ha caducado o se ha revocado.
-                    Genera una nueva en GitHub (Settings → Developer settings → Fine-grained tokens, propietario <b>rdr-nfq</b>, solo el repositorio
+                    Genera una nueva en GitHub (Settings → Developer settings → Fine-grained tokens, propietario <b>rd-s-nfq</b>, solo el repositorio
                     team-hub, permiso <b>Contents: Read and write</b>), pégala en Propiedades del script y vuelve a pulsar «Guardar cambios»:
                     tus cambios siguen aquí mientras no cierres la página.
                   </span>

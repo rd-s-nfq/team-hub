@@ -887,7 +887,7 @@ function VistaAjustes({ estado, aviso, recargar, jira, recargarJira }) {
       <p>Opcional. Solo sirve para que la web del equipo vea los DPs (dps/…) y los pases (pases/…), en pases-datos: DPs, releases, features y componentes, nada de código.</p>
       <label class="interruptor" style="margin-bottom:12px"><input type="checkbox" checked=${n.publicarDPs !== false} onChange=${(e) => set(["nfq", "publicarDPs"], e.target.checked)} /> Publicar los DPs nuevos automáticamente</label>
       <div class="rejilla">
-        <label class="campo"><span>Repositorio</span><input class="inp mono" value=${n.repo} onInput=${(e) => set(["nfq", "repo"], e.target.value)} placeholder="rdr-nfq/pases-datos" /></label>
+        <label class="campo"><span>Repositorio</span><input class="inp mono" value=${n.repo} onInput=${(e) => set(["nfq", "repo"], e.target.value)} placeholder="rd-s-nfq/pases-datos" /></label>
         <label class="campo"><span>Token (solo si no puedes iniciar sesión con Git)</span><input class="inp mono" type="password" autocomplete="off" value=${n.token} onInput=${(e) => set(["nfq", "token"], e.target.value)} placeholder=${tokenPh(n)} />
           ${n.tokenConfigurado && (n.borrarToken ? html`<small>Se quitará al guardar.</small>` : html`<small><button class="btn btn-t btn-s" style="padding:0;height:auto" onClick=${() => set(["nfq", "borrarToken"], true)}>Quitar el token guardado</button></small>`)}</label>
         <label class="campo"><span>Rama</span><input class="inp mono" value=${n.rama} onInput=${(e) => set(["nfq", "rama"], e.target.value)} /></label>

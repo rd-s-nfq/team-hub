@@ -4,8 +4,8 @@ name: RDR Coding (.vsix y .exe)
 # Python va dentro y usa el Python de la VDI; no lleva ningún ejecutable) y como
 # MonitorPases.exe (para quien pueda ejecutarlo), los prueba en Windows y los
 # publica en la release «monitor-pases» del repositorio. Enlaces fijos:
-#   https://github.com/rdr-nfq/team-hub/releases/download/monitor-pases/MonitorPases.vsix
-#   https://github.com/rdr-nfq/team-hub/releases/download/monitor-pases/MonitorPases.exe
+#   https://github.com/rd-s-nfq/team-hub/releases/download/monitor-pases/MonitorPases.vsix
+#   https://github.com/rd-s-nfq/team-hub/releases/download/monitor-pases/MonitorPases.exe
 
 on:
   push:

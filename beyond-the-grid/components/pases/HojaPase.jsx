@@ -1130,7 +1130,7 @@ function Dialogo({ dlg, setDlg, E, m, tipos, subidas, nc, marcadas, rdr, onRdr, 
 }
 
 /* ── Traer de RDR Coding: el pase que se preparó en la app de la VDI para esta
-   fecha y DPs concretos por su código (rdr-nfq/pases-datos, vía el backend). ── */
+   fecha y DPs concretos por su código (rd-s-nfq/pases-datos, vía el backend). ── */
 function DlgRdr({ d, set, setDlg, E, m, tipos, subidas, rdr, onRdr, cerrar }) {
   const yaEn = (nom, cod) => m.comps.find((x) => sinTilde(x.nombre) === sinTilde(nom) && x.cod === cod);
   const subidaPara = (c, cod) => {
@@ -1200,7 +1200,7 @@ function DlgRdr({ d, set, setDlg, E, m, tipos, subidas, rdr, onRdr, cerrar }) {
       <p className="nota">Los DPs que RDR Coding (la app de la VDI) comparte con la web: solo el código del DP y los nombres, tipos y subidas de sus componentes. Elige qué entra en el pase del <b>{E.fechaSeleccionada}</b> y en qué proyecto.</p>
       {d.carga === "cargando" && <p className="nota" role="status">Leyendo pases-datos…</p>}
       {d.carga === "error" && <p className="aviso" role="alert">No se pudo leer de RDR Coding: {d.error}</p>}
-      {d.carga === "sinConfigurar" && <p className="aviso" role="alert">Falta conectar el backend con pases-datos: añade la propiedad <b>PASES_DATOS_TOKEN</b> al Apps Script (token de rdr-nfq/pases-datos con permiso Contents: Read-only).</p>}
+      {d.carga === "sinConfigurar" && <p className="aviso" role="alert">Falta conectar el backend con pases-datos: añade la propiedad <b>PASES_DATOS_TOKEN</b> al Apps Script (token de rd-s-nfq/pases-datos con permiso Contents: Read-only).</p>}
       {d.carga === "ok" && (
         <>
           <p className="nota">{d.hayPase ? <>En RDR Coding hay un pase preparado para esta fecha{d.generado ? ` (${d.generado.slice(0, 16).replace("T", " ")})` : ""}: abajo sus proyectos.</> : "En RDR Coding no hay un pase preparado para esta fecha. Puedes traer DPs concretos por su código."}</p>

@@ -22,7 +22,7 @@
    Envío, remitente y emojis del asunto: ver Correo.gs.
    =========================================================================== */
 
-const WEB_URL   = 'https://rdr-nfq.github.io/team-hub/comidas/'; // enlace del botón del correo
+const WEB_URL   = 'https://rd-s-nfq.github.io/team-hub/comidas/'; // enlace del botón del correo
 const REMITE    = 'Comidas RDR';
 
 // Las respuestas a los recordatorios van al responsable del hub
@@ -35,7 +35,7 @@ const REMITE    = 'Comidas RDR';
 // OJO: equipo.json se movió a beyond-the-grid/public/ con la migración de la
 // web; la ruta antigua (equipo/equipo.json) devuelve 404 y dejaba team=[]
 // -> el script no enviaba NINGÚN recordatorio, en silencio.
-const EQUIPO_JSON_URL = 'https://raw.githubusercontent.com/rdr-nfq/team-hub/main/beyond-the-grid/public/equipo/equipo.json'; // ← ajusta usuario/repo/rama si cambian
+const EQUIPO_JSON_URL = 'https://raw.githubusercontent.com/rd-s-nfq/team-hub/main/beyond-the-grid/public/equipo/equipo.json'; // ← ajusta usuario/repo/rama si cambian
 
 // ── Disparadores (ejecutar una vez) ───────────────────────────────────────
 function crearTriggers() {

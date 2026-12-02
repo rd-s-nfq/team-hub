@@ -88,7 +88,7 @@ externa.
 
 ## Despliegue en GitHub Pages
 
-Configurado para **project page** `https://rdr-nfq.github.io/team-hub/`:
+Configurado para **project page** `https://rd-s-nfq.github.io/team-hub/`:
 
 - `next.config.mjs` → `output: "export"`, `basePath: "/team-hub"`, `images.unoptimized`.
 - `public/.nojekyll` → evita que Jekyll ignore la carpeta `_next`.
@@ -117,7 +117,7 @@ Configurado para **project page** `https://rdr-nfq.github.io/team-hub/`:
   con las subpáginas estáticas que quedan.
 
 > ⚠️ **OAuth**: el `GOOGLE_CLIENT_ID` debe tener autorizados los *Orígenes de
-> JavaScript* en Google Cloud Console: `https://rdr-nfq.github.io` (producción)
+> JavaScript* en Google Cloud Console: `https://rd-s-nfq.github.io` (producción)
 > y `http://localhost:3000` (desarrollo). Si no, el botón de Google fallará.
 
 `npm run build` genera `out/` (export estático). El workflow lo sube como
