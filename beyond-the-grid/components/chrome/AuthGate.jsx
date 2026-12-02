@@ -11,6 +11,7 @@ import {
 import Script from "next/script";
 import { normEmail } from "@/lib/email";
 import { equiposDe, esActivo, EQUIPO_DEFECTO } from "@/lib/equipos";
+import { SOPORTE, mailtoSoporte } from "@/lib/soporte";
 
 /**
  * Puerta de acceso del hub con Google Identity Services (GIS).
@@ -222,6 +223,10 @@ export default function AuthGate({ children, onAuthed }) {
 
             <p className="mt-8 text-xs text-sand/70">
               Válido con tu correo <b>@nfq.es</b>, <b>@nter.es</b> o <b>@nfq.mx</b> del equipo.
+            </p>
+            <p className="mt-2 text-xs text-sand/70">
+              ¿No puedes entrar o ves algo incorrecto?{" "}
+              <a href={mailtoSoporte("el acceso")} className="font-bold text-sand underline decoration-sand/40 underline-offset-2 hover:decoration-sand">{SOPORTE}</a>
             </p>
           </div>
         </div>
