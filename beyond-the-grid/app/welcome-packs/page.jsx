@@ -13,7 +13,7 @@ export default function WelcomePacksPage() {
       opciones={[
         { equipo: "rdr", label: "¿Qué es RDR?", desc: "Presentación de introducción al Repositorio de Datos de Referencia.", href: "/que-es-rdr", icon: IconBook },
         { equipo: "market-abuse", label: "¿Qué es Market Abuse?", desc: "Presentación de introducción al equipo de Market Abuse." },
-        { equipo: "comms-surveillance", label: "¿Qué es Comms Surveillance?", desc: "Presentación de introducción al equipo de Comms Surveillance." },
+        { equipo: "comms-surveillance", label: "¿Qué es Comms Surveillance?", desc: "Presentación de introducción al equipo de Comms Surveillance.", href: "/que-es-comms" },
       ]}
     />
   );
