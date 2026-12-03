@@ -304,6 +304,20 @@
       ],
       "equipoTR": "market-abuse",
       "activo": true
+    },
+    {
+      "id": "T078219",
+      "nombre": "Javier Fernandez Vallejo",
+      "email": "javier.fernandez.vallejo@nfq.es",
+      "emailBBVA": "",
+      "equipos": [
+        "market-abuse"
+      ],
+      "equipoTR": "market-abuse",
+      "track": "funcional",
+      "coordinador": false,
+      "sinCorreos": false,
+      "activo": true
     }
   ],
   "consulta": [
@@ -333,14 +347,19 @@
       "email": "fernando.guzman@nfq.es"
     },
     {
+      "id": "giancarlo.loli",
+      "nombre": "Giancarlo Loli",
+      "email": "giancarlo.loli@nfq.es"
+    },
+    {
       "id": "jaime.jimenez",
       "nombre": "Jaime Jiménez",
       "email": "jaime.jimenez@nter.es"
     },
     {
-      "id": "rodolfo.guitierrez",
-      "nombre": "Rodolfo Gutierrez",
-      "email": "rodolfo.guitierrez@nfq.es"
+      "id": "juan.santamaria",
+      "nombre": "Juan Santamaria",
+      "email": "juan.santamaria@nfq.es"
     },
     {
       "id": "manuel.dominguez",
@@ -353,14 +372,9 @@
       "email": "manuel.pereira@nfq.es"
     },
     {
-      "id": "giancarlo.loli",
-      "nombre": "Giancarlo Loli",
-      "email": "giancarlo.loli@nfq.es"
-    },
-    {
-      "id": "victor.carmona",
-      "nombre": "Victor Carmona",
-      "email": "victor.carmona@nter.es"
+      "id": "marina.lanagran",
+      "nombre": "Marina Lanagrán Cámara",
+      "email": "marina.lanagran@nfq.es"
     },
     {
       "id": "miguel.paublete",
@@ -378,9 +392,9 @@
       "email": "pablo.martinez@nter.es"
     },
     {
-      "id": "juan.santamaria",
-      "nombre": "Juan Santamaria",
-      "email": "juan.santamaria@nfq.es"
+      "id": "rodolfo.guitierrez",
+      "nombre": "Rodolfo Gutierrez",
+      "email": "rodolfo.guitierrez@nfq.es"
     },
     {
       "id": "santiago.lafuente",
@@ -388,9 +402,9 @@
       "email": "santiago.lafuente@nfq.es"
     },
     {
-      "id": "marina.lanagran",
-      "nombre": "Marina Lanagrán Cámara",
-      "email": "marina.lanagran@nfq.es"
+      "id": "victor.carmona",
+      "nombre": "Victor Carmona",
+      "email": "victor.carmona@nter.es"
     }
   ]
 }
